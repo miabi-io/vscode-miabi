@@ -18,6 +18,7 @@ const CONSOLE_PATHS: Record<string, (d: { id?: number }) => string> = {
   domain: (d) => `domains/${d.id}`,
   stack: (d) => `stacks/${d.id}`,
   pipeline: (d) => `pipelines/${d.id}/runs`,
+  gitops: (d) => `gitops/${d.id}`,
   job: () => 'jobs',
   cronjob: () => 'jobs',
   config: () => 'configs',
@@ -63,6 +64,7 @@ export async function goToManifest(hub: Hub, node: Node): Promise<void> {
     secret: 'Secret',
     stack: 'Stack',
     pipeline: 'Pipeline',
+    gitops: 'GitSource',
   }
   const kind = node.kind ? kinds[node.kind] : undefined
   if (!kind || !node.data?.name) {

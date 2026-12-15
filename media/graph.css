@@ -1,0 +1,339 @@
+:root {
+  --node-bg: var(--vscode-editorWidget-background);
+  --node-border: var(--vscode-widget-border, var(--vscode-panel-border));
+  --muted: var(--vscode-descriptionForeground);
+  --accent: var(--vscode-focusBorder);
+  --synced: var(--vscode-testing-iconPassed, #73c991);
+  --out_of_sync: var(--vscode-editorWarning-foreground, #cca700);
+  --missing: var(--vscode-charts-blue, #3794ff);
+  --orphaned: var(--vscode-errorForeground, #f14c4c);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+#bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--node-border);
+}
+
+#bar .title {
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+#bar .spacer {
+  flex: 1;
+}
+
+#bar .note {
+  color: var(--muted);
+  font-size: 0.92em;
+}
+
+#bar .note.error {
+  color: var(--vscode-errorForeground);
+}
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--vscode-button-secondaryBackground, var(--node-border));
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.seg button {
+  border: 0;
+  border-radius: 0;
+}
+
+.seg button.on {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+button {
+  font: inherit;
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+button.primary {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+}
+
+button.primary:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.92em;
+  color: var(--muted);
+}
+
+.chip::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.spin {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--muted);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: -1px;
+  margin-right: 4px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+#stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+#canvas {
+  flex: 1;
+  height: 100%;
+  cursor: grab;
+  user-select: none;
+}
+
+#canvas.panning {
+  cursor: grabbing;
+}
+
+.empty {
+  fill: var(--muted);
+  font-size: 13px;
+}
+
+.edge path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-opacity: 0.55;
+  stroke-width: 1.4;
+}
+
+.edge text {
+  fill: var(--muted);
+  font-size: 10.5px;
+  paint-order: stroke;
+  stroke: var(--vscode-editor-background);
+  stroke-width: 4px;
+}
+
+.edge.hot path {
+  stroke: var(--accent);
+  stroke-opacity: 1;
+  stroke-width: 2;
+}
+
+.edge.hot text {
+  fill: var(--vscode-foreground);
+}
+
+.dim .edge:not(.hot) {
+  opacity: 0.25;
+}
+
+.dim .node:not(.hot):not(.sel) {
+  opacity: 0.4;
+}
+
+.node {
+  cursor: pointer;
+}
+
+.node rect.box {
+  fill: var(--node-bg);
+  stroke: var(--node-border);
+  stroke-width: 1;
+}
+
+.node rect.bar {
+  fill: var(--k);
+}
+
+.node:hover rect.box {
+  stroke: var(--accent);
+}
+
+.node.sel rect.box {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.node.external rect.box {
+  fill: transparent;
+  stroke-dasharray: 5 4;
+}
+
+.node.unresolved rect.box {
+  stroke: var(--orphaned);
+}
+
+.node .kind {
+  fill: var(--muted);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.node .name {
+  fill: var(--vscode-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.node .badge {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.node .dot {
+  stroke: var(--node-bg);
+  stroke-width: 1.5;
+}
+
+#side {
+  width: 300px;
+  flex: none;
+  overflow-y: auto;
+  border-left: 1px solid var(--node-border);
+  padding: 14px;
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+}
+
+#side h2 {
+  font-size: 1.15em;
+  margin: 2px 0 2px;
+  word-break: break-all;
+}
+
+#side .kind {
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 0.8em;
+  letter-spacing: 0.05em;
+}
+
+#side .close {
+  float: right;
+  padding: 0 7px;
+}
+
+#side .status {
+  display: inline-block;
+  margin: 8px 0 4px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--vscode-editor-background);
+  background: var(--c, var(--muted));
+}
+
+#side section {
+  margin-top: 14px;
+}
+
+#side h3 {
+  font-size: 0.8em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+
+#side .diff {
+  font-family: var(--vscode-editor-font-family);
+  font-size: 0.9em;
+  margin: 3px 0;
+  word-break: break-all;
+}
+
+#side .diff .from {
+  color: var(--vscode-gitDecoration-deletedResourceForeground, var(--orphaned));
+}
+
+#side .diff .to {
+  color: var(--vscode-gitDecoration-addedResourceForeground, var(--synced));
+}
+
+#side .link {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  padding: 3px 0;
+  color: var(--vscode-textLink-foreground);
+}
+
+#side .link:hover {
+  text-decoration: underline;
+}
+
+#side .link .via {
+  color: var(--muted);
+}
+
+#side .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+#side .meta {
+  color: var(--muted);
+  font-size: 0.9em;
+  margin-top: 4px;
+  word-break: break-all;
+}

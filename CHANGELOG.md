@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+- Resource graph: the resources of a file or folder and the references between them, with live status,
+  what an apply would change, and deploy, compare and open actions. Also for GitOps projects, from the
+  new GitOps group in the Workspace view.
+
 ## 0.1.3
 
 - More search keywords (`paas`, `devops`).
