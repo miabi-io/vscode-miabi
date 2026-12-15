@@ -9,20 +9,11 @@ permissions:
   id-token: write
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    environment: production
-    outputs:
-      ovsx: ${{ steps.ovsx.outputs.set }}
-    steps:
-      - id: ovsx
-        run: echo "set=${{ secrets.OVSX_PAT != '' }}" >> "$GITHUB_OUTPUT"
-
   publish:
-    needs: check
-    if: needs.check.outputs.ovsx == 'true'
     runs-on: ubuntu-latest
     environment: production
+    env:
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
     steps:
       - uses: actions/checkout@v4
 
@@ -52,9 +43,8 @@ jobs:
         run: npx --yes @vscode/vsce@4 publish --oidc --packagePath "$VSIX"
 
       - name: Publish to Open VSX
+        if: env.OVSX_PAT != ''
         run: npx --yes ovsx@0 publish "$VSIX"
-        env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
 
       - name: Attach the package to a GitHub release
         run: gh release create "$GITHUB_REF_NAME" "$VSIX" --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md."
