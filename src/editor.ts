@@ -232,6 +232,7 @@ export class Lenses implements vscode.CodeLensProvider, vscode.Disposable {
     const lenses = [
       new vscode.CodeLens(first, { title: '$(eye) Preview plan', command: 'miabi.previewPlan' }),
       new vscode.CodeLens(first, { title: '$(cloud-upload) Apply', command: 'miabi.apply' }),
+      new vscode.CodeLens(first, { title: '$(type-hierarchy) Graph', command: 'miabi.showGraph', arguments: [doc.uri] }),
     ]
     for (const app of appsIn(text)) {
       lenses.push(

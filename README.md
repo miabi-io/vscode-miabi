@@ -79,6 +79,27 @@ redeploys.
 
 ![Deploying a change from the Deploy lens](media/screenshots/deploy.gif)
 
+### Resource graph
+
+**Miabi: Show resource graph** (the **Graph** lens, or the button in the editor title) draws the file's
+resources and the references between them: an application's volumes, configs, databases and secrets,
+routes and the apps they serve, jobs and the apps they run. Switch to **Folder** to see every manifest
+in the file's folder. The graph follows your edits as you type.
+
+When you are signed in, each resource shows its live status: synced, out of sync or not created, with
+what an apply would change. A reference to something no file declares is drawn dashed, and marked
+**not found** when the workspace does not have it either. Click a resource to jump to its document and
+see what it uses and what uses it; the graph follows the cursor too. From there you can deploy an app,
+compare it with live, open it in the browser or in Miabi.
+
+GitOps projects get the same view from the **GitOps** group in the Workspace view, read from the
+project's repository at its tracked ref.
+
+![The graph of a GitOps project: a route in front of the web app, which calls an API backed by a database](media/screenshots/gitops.png)
+
+Live status needs a CLI with `miabi topology` and a server that supports it. Without them the graph
+still shows the manifests.
+
 ### Live manifests
 
 **View live manifest** on an application exports it from the server and opens it read-only, with the
@@ -94,7 +115,8 @@ refused, because its manifest lives in that repository.
 
 - **Workspace**: applications (deployments, releases, environment variable names, routes), databases
   (the logical databases on each instance), volumes and their backups, routes, domains, jobs and their
-  recent runs, cronjobs, configs, secrets, stacks, pipelines and registry repositories. Each group loads
+  recent runs, cronjobs, configs, secrets, stacks, GitOps projects, pipelines and registry
+  repositories. Each group loads
   when you expand it. Resources declared in a local manifest are marked `manifest` and offer
   **Go to manifest**.
 - **Contexts**: every server the CLI knows. Click one to switch.
@@ -157,6 +179,8 @@ that declares another one, such as a Kubernetes manifest, is never treated as Mi
 | Miabi: Preview plan (dry run) | `miabi apply -f <file> --dry-run --output json`, shown as a summary and as lenses |
 | Miabi: Apply manifest | `miabi apply -f <file>` |
 | Miabi: Delete what this manifest names | `miabi delete -f <file>` |
+| Miabi: Show resource graph | draws the file or folder; live status from `miabi topology -f <files> --output json` |
+| Miabi: Show GitOps project graph | `miabi gitops topology <project> --output json` |
 | Miabi: Deploy app | `miabi apply -f <file>` when the open manifest changes the app, else `miabi apps deploy <app> --wait` |
 | Miabi: Roll back app | `miabi apps rollback <app> --to-previous` |
 | Miabi: Tail app logs | `miabi apps logs <app> --follow` in a terminal; closing it stops the tail |

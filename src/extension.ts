@@ -24,6 +24,7 @@ import {
   switchContext,
 } from './commands/resources'
 import { Completion, Definition, Lenses, ReferenceCheck } from './editor'
+import { showGitOpsGraph, showGraph } from './graphPanel'
 import { Hub } from './hub'
 import { Cli, cleanError, cliConfigPath, requireCli } from './lib/cli'
 import { ManifestIndex } from './lib/index'
@@ -115,6 +116,8 @@ export function activate(ctx: vscode.ExtensionContext): unknown {
     'miabi.previewPlan': (arg: unknown) => previewPlan(hub, fileArg(arg)),
     'miabi.apply': (arg: unknown) => apply(hub, fileArg(arg)),
     'miabi.delete': (arg: unknown) => remove(hub, fileArg(arg)),
+    'miabi.showGraph': (arg: unknown) => showGraph(hub, ctx.extensionUri, fileArg(arg)),
+    'miabi.showGitOpsGraph': (arg: unknown) => showGitOpsGraph(hub, ctx.extensionUri, arg),
     'miabi.deploy': (arg: unknown, file: unknown) => deploy(hub, nameOf(arg), fileArg(file)),
     'miabi.rollback': (arg: unknown) => rollback(hub, nameOf(arg)),
     'miabi.logs': (arg: unknown) => logs(hub, nameOf(arg)),

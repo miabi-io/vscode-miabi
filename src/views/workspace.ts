@@ -93,6 +93,21 @@ function statusIcon(status: string | undefined): vscode.ThemeIcon {
   return new vscode.ThemeIcon('circle-outline')
 }
 
+function gitopsIcon(status: string | undefined): vscode.ThemeIcon {
+  switch (status) {
+    case 'synced':
+      return new vscode.ThemeIcon('pass-filled', new vscode.ThemeColor('testing.iconPassed'))
+    case 'out_of_sync':
+    case 'degraded':
+      return new vscode.ThemeIcon('warning', new vscode.ThemeColor('list.warningForeground'))
+    case 'error':
+      return new vscode.ThemeIcon('error', new vscode.ThemeColor('testing.iconFailed'))
+    case 'progressing':
+      return new vscode.ThemeIcon('sync~spin')
+  }
+  return new vscode.ThemeIcon('circle-outline')
+}
+
 function leaf(label: string, opts: Partial<vscode.TreeItem> = {}): Node {
   const item = new vscode.TreeItem(label, vscode.TreeItemCollapsibleState.None)
   Object.assign(item, opts)
@@ -330,6 +345,26 @@ const GROUPS: Group[] = [
         {
           description: `${plural(s.app_count ?? 0, 'app')}${s.description ? ' · ' + s.description : ''}`,
           iconPath: new vscode.ThemeIcon('layers'),
+        },
+        ctx,
+      ),
+  },
+  {
+    kind: 'gitops',
+    label: 'GitOps',
+    icon: 'git-merge',
+    args: ['gitops', 'ls'],
+    manifestKind: 'GitSource',
+    build: (g, ctx) =>
+      resource(
+        'gitops',
+        g,
+        g.name,
+        {
+          description: [g.status?.replace(/_/g, ' '), g.ref && `${g.ref}${g.path && g.path !== '.' ? ':' + g.path : ''}`].filter(Boolean).join(' · '),
+          tooltip: [g.repo_url, g.message].filter(Boolean).join('\n'),
+          iconPath: gitopsIcon(g.status),
+          command: { title: 'Show resource graph', command: 'miabi.showGitOpsGraph', arguments: [g] },
         },
         ctx,
       ),
