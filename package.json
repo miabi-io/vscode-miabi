@@ -2,7 +2,7 @@
   "name": "miabi",
   "displayName": "Miabi",
   "description": "Write and validate Miabi manifests and pipelines, browse your workspace and deploy from VS Code.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "miabi-io",
   "license": "Apache-2.0",
   "engines": {
@@ -36,7 +36,6 @@
     "color": "#101A37",
     "theme": "dark"
   },
-  "preview": true,
   "activationEvents": [
     "onLanguage:yaml",
     "onStartupFinished"

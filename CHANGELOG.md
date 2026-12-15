@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- No longer marked as a preview.
+
 ## 0.1.1
 
 - Snippets are listed by name (**Miabi Secret**) instead of by prefix; the prefixes still match.
