@@ -5,7 +5,7 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
   id-token: write
 
 jobs:
@@ -45,8 +45,3 @@ jobs:
       - name: Publish to Open VSX
         if: env.OVSX_PAT != ''
         run: npx --yes ovsx@0 publish "$VSIX"
-
-      - name: Attach the package to a GitHub release
-        run: gh release create "$GITHUB_REF_NAME" "$VSIX" --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md."
-        env:
-          GH_TOKEN: ${{ github.token }}
