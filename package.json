@@ -2,7 +2,7 @@
   "name": "miabi",
   "displayName": "Miabi",
   "description": "Write and validate Miabi manifests and pipelines, browse your workspace and deploy from VS Code.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "publisher": "miabi-io",
   "license": "Apache-2.0",
   "engines": {
@@ -15,13 +15,15 @@
   ],
   "keywords": [
     "miabi",
+    "paas",
     "self-hosted",
     "cloud",
     "manifests",
     "yaml",
     "gitops",
     "deploy",
-    "docker"
+    "docker",
+    "devops"
   ],
   "repository": {
     "type": "git",

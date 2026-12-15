@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- More search keywords (`paas`, `devops`).
+- New README hero GIF.
+
 ## 0.1.2
 
 - No longer marked as a preview.
