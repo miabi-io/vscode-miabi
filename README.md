@@ -14,7 +14,7 @@ editor that knows the schema, you only find out when you apply. This extension c
    comes with it.
 2. Create `guestbook.yaml`, type `Application` and pick **Miabi Application**:
 
-   ```yaml
+```yaml
   apiVersion: miabi.io/v1
   kind: Application
   metadata:
@@ -31,7 +31,7 @@ editor that knows the schema, you only find out when you apply. This extension c
       path: /healthz
     env:
       APP_NAME: Miabi Guestbook
-   ```
+```
 
 3. To deploy it, install the [`miabi` CLI](https://docs.miabi.io/docs/cicd/cli), run `miabi login`, then
    use the **Deploy** lens above the resource.
