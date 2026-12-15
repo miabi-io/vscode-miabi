@@ -1,0 +1,1747 @@
+{
+  "$defs": {
+    "ApplicationPlacementSpec": {
+      "additionalProperties": false,
+      "description": "ApplicationPlacementSpec is where an application runs.",
+      "properties": {
+        "constraints": {
+          "description": "Constraints use Swarm syntax (node.labels.disk==ssd); an empty list clears them, omitting keeps them.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "location": {
+          "description": "Location defaults to the stack, a mounted volume or referenced databases, else the workspace default; fixed once created.",
+          "type": "string"
+        },
+        "node": {
+          "description": "Node is a node's fixed name inside the location; a service gets it as a constraint. Omitted keeps the current pin.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ApplicationSpec": {
+      "additionalProperties": false,
+      "description": "ApplicationSpec Digest is written by CI; GitOps converges runtime to it.",
+      "properties": {
+        "command": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "containerLabels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "ContainerLabels reserved keys (io.miabi.*, com.docker.*) are stripped on apply rather than rejected.",
+          "type": "object"
+        },
+        "deployment": {
+          "$ref": "#/$defs/DeploymentSpec",
+          "description": "Deployment is how the app runs and how a new release replaces the running one."
+        },
+        "digest": {
+          "description": "sha256:… (immutable pin)",
+          "type": "string"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "externalLabel": {
+          "description": "ExternalLabel is platform-wide unique; one another application holds fails the apply.",
+          "type": "string"
+        },
+        "healthcheck": {
+          "$ref": "#/$defs/HealthcheckSpec",
+          "description": "Healthcheck gates releases so a broken one never replaces a working one; omitted keeps the current check."
+        },
+        "image": {
+          "type": "string"
+        },
+        "miabiEnv": {
+          "description": "MiabiEnv false stops Miabi setting its MIABI_* variables; omitted keeps the current choice.",
+          "type": "boolean"
+        },
+        "mounts": {
+          "items": {
+            "$ref": "#/$defs/MountSpec"
+          },
+          "type": "array"
+        },
+        "placement": {
+          "$ref": "#/$defs/ApplicationPlacementSpec"
+        },
+        "ports": {
+          "items": {
+            "$ref": "#/$defs/PortSpec"
+          },
+          "type": "array"
+        },
+        "reconcile": {
+          "$ref": "#/$defs/ReconcileSpec",
+          "description": "Reconcile is what the control manager does when the workload changes outside Miabi; omitted keeps the console's choice."
+        },
+        "registry": {
+          "description": "Registry empty means an anonymous pull; an undeclared name resolves against existing workspace credentials.",
+          "type": "string"
+        },
+        "reloadPolicy": {
+          "description": "ReloadPolicy \"restart\" (default) redeploys on config change; \"none\" suits apps that watch their own config.",
+          "enum": [
+            "restart",
+            "none"
+          ],
+          "type": "string"
+        },
+        "resources": {
+          "$ref": "#/$defs/ResourceSpec"
+        },
+        "runAsUser": {
+          "description": "Deprecated: use security.runAsUser. Still accepted; setting both is an error.",
+          "type": "string"
+        },
+        "secretEnv": {
+          "description": "keys stored encrypted; vault references need none, apply-resolved credentials are added",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "security": {
+          "$ref": "#/$defs/SecuritySpec",
+          "description": "Security is checked on apply the way the console checks it."
+        },
+        "source": {
+          "$ref": "#/$defs/SourceSpec",
+          "description": "Source and image are mutually exclusive: an app either builds or pulls."
+        },
+        "stack": {
+          "description": "Stack optionally names the owning Stack resource.",
+          "type": "string"
+        },
+        "strategy": {
+          "description": "Deprecated: use deployment.strategy. Still accepted; setting both is an error.",
+          "enum": [
+            "canary",
+            "recreate",
+            "rolling"
+          ],
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "BackupScheduleSpec": {
+      "additionalProperties": false,
+      "description": "BackupScheduleSpec Schedule is hourly, daily, weekly or a cron expression; presets get a per-database minute so runs spread out.",
+      "properties": {
+        "enabled": {
+          "description": "Enabled false removes the schedule this manifest declared.",
+          "type": "boolean"
+        },
+        "retention": {
+          "$ref": "#/$defs/RetentionSpec"
+        },
+        "schedule": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "CapabilitiesSpec": {
+      "additionalProperties": false,
+      "description": "CapabilitiesSpec changes the Linux capabilities a container starts with. The CAP_ prefix is optional.",
+      "properties": {
+        "add": {
+          "description": "Add refuses anything off the allow-list on apply rather than dropping it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "drop": {
+          "description": "Drop removes capabilities from the default set. ALL removes every one, leaving only what add grants.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "ConfigSpec": {
+      "additionalProperties": false,
+      "description": "ConfigSpec values are interpolated like env, so a config can carry a rendered database password.",
+      "properties": {
+        "data": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "delimiters": {
+          "description": "Delimiters must be exactly two distinct entries.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "mode": {
+          "description": "Mode is the default octal file mode applied to every key (\"0644\" when empty).",
+          "type": "string"
+        },
+        "sensitive": {
+          "description": "Sensitive redacts content in API responses and diffs it by digest only.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "type": "object"
+    },
+    "CronJobSpec": {
+      "additionalProperties": false,
+      "description": "CronJobSpec runs on the app's active release unless Image overrides it.",
+      "properties": {
+        "app": {
+          "description": "App is immutable: moving a schedule to another app is a delete and a create.",
+          "type": "string"
+        },
+        "command": {
+          "description": "Command is the command to run, as a list of arguments (no shell).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "concurrencyPolicy": {
+          "description": "ConcurrencyPolicy is allow (default), forbid (skip the fire) or replace (cancel the running one).",
+          "enum": [
+            "allow",
+            "forbid",
+            "replace"
+          ],
+          "type": "string"
+        },
+        "entrypoint": {
+          "description": "Entrypoint overrides the image's entrypoint.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Env is the run's own variables, on top of the app's; values support interpolation like an app's env.",
+          "type": "object"
+        },
+        "historyLimit": {
+          "description": "HistoryLimit is how many finished runs to keep; 0 keeps the default 20.",
+          "type": "integer"
+        },
+        "image": {
+          "description": "Image runs a different image in the app's runtime context; omitted runs the app's active release.",
+          "type": "string"
+        },
+        "inheritEnv": {
+          "description": "InheritEnv false runs without the app's and stack's variables; omitted is true.",
+          "type": "boolean"
+        },
+        "placement": {
+          "$ref": "#/$defs/JobPlacementSpec",
+          "description": "Placement pins runs to a node of the app's location; omitted keeps the current pin."
+        },
+        "registry": {
+          "description": "Registry names the Registry credential that pulls Image. Only valid with image.",
+          "type": "string"
+        },
+        "schedule": {
+          "description": "Schedule is a standard 5-field cron expression, evaluated in UTC.",
+          "type": "string"
+        },
+        "secretEnv": {
+          "description": "SecretEnv names the env keys whose literal values are stored encrypted.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "security": {
+          "$ref": "#/$defs/SecuritySpec",
+          "description": "Security pins the account runs use; omitted inherits the app's when each run fires."
+        },
+        "suspend": {
+          "description": "Suspend omitted leaves the live value alone, so a console pause survives a sync.",
+          "type": "boolean"
+        },
+        "timeoutSeconds": {
+          "description": "TimeoutSeconds stops a run that takes longer; 0 uses the platform default.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "app",
+        "command",
+        "schedule"
+      ],
+      "type": "object"
+    },
+    "DatabaseInstanceRef": {
+      "additionalProperties": false,
+      "description": "DatabaseInstanceRef is auto (reuse a compatible instance, else provision), dedicated (always provision) or shared (must exist).",
+      "properties": {
+        "name": {
+          "description": "Name targets one instance and makes the logical database's name exact instead of suffixed on a clash.",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "auto",
+            "dedicated",
+            "shared"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "DatabaseInstanceSpec": {
+      "additionalProperties": false,
+      "description": "DatabaseInstanceSpec declares an instance for PostgreSQL, MySQL, MariaDB or MongoDB; Redis and libSQL are declared as a Database.",
+      "properties": {
+        "adopt": {
+          "description": "Adopt takes over an existing instance no manifest owns; a name match alone is refused.",
+          "type": "boolean"
+        },
+        "engine": {
+          "enum": [
+            "mariadb",
+            "mongodb",
+            "mysql",
+            "postgres"
+          ],
+          "type": "string"
+        },
+        "placement": {
+          "$ref": "#/$defs/PlacementSpec",
+          "description": "Placement is where the instance is created. Fixed once created."
+        },
+        "recoveryPoints": {
+          "$ref": "#/$defs/RecoveryPointsSpec",
+          "description": "RecoveryPoints schedules sealed sets of every database on the instance (Enterprise, S3 target required)."
+        },
+        "resources": {
+          "$ref": "#/$defs/DatabaseResourcesSpec"
+        },
+        "storageClass": {
+          "description": "StorageClass is immutable, so apply refuses an edit; omit it to keep the manifest portable across installs.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Version changes upgrade the instance in place or by dump and restore; a downgrade is refused.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "engine"
+      ],
+      "type": "object"
+    },
+    "DatabasePlacementSpec": {
+      "additionalProperties": false,
+      "description": "DatabasePlacementSpec also accepts the old string form (placement: dedicated) as instance.",
+      "properties": {
+        "location": {
+          "description": "Location names where the database is created; omitted, the workspace default. Fixed once created.",
+          "type": "string"
+        },
+        "node": {
+          "description": "Node is a node's fixed name for an instance this database provisions or reuses; fixed once created.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "DatabaseResourcesSpec": {
+      "additionalProperties": false,
+      "description": "DatabaseResourcesSpec memory accepts Ki/Mi/Gi, CPU is cores (\"0.5\"); \"0\" removes a limit.",
+      "properties": {
+        "cpu": {
+          "type": "string"
+        },
+        "memory": {
+          "type": "string"
+        },
+        "size": {
+          "description": "Size names a database size the platform offers (Enterprise), instead of memory and cpu.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "DatabaseSpec": {
+      "additionalProperties": false,
+      "description": "DatabaseSpec requests a logical database on a DatabaseInstance.",
+      "properties": {
+        "backup": {
+          "$ref": "#/$defs/BackupScheduleSpec",
+          "description": "Backup schedules logical backups to the workspace backup target; omitted keeps what it has, enabled: false removes it."
+        },
+        "engine": {
+          "description": "postgres|mysql|mariadb|redis|mongodb|libsql",
+          "enum": [
+            "libsql",
+            "mariadb",
+            "mongodb",
+            "mysql",
+            "postgres",
+            "redis"
+          ],
+          "type": "string"
+        },
+        "instance": {
+          "description": "Instance is a mode string (auto, dedicated, shared) or {type, name} naming the instance; the name is fixed once created.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DatabaseInstanceRef"
+            },
+            {
+              "description": "Short form of {type}.",
+              "enum": [
+                "auto",
+                "dedicated",
+                "shared"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "placement": {
+          "description": "Placement's string form (placement: dedicated) is the deprecated spelling of instance.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DatabasePlacementSpec"
+            },
+            {
+              "description": "Deprecated: use instance.",
+              "enum": [
+                "auto",
+                "dedicated",
+                "shared"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "readOnlyUser": {
+          "description": "ReadOnlyUser (PostgreSQL) grants SELECT on all tables; omitted keeps what it has, false removes it.",
+          "type": "boolean"
+        },
+        "resources": {
+          "$ref": "#/$defs/DatabaseResourcesSpec",
+          "description": "Resources give the database its own instance, since a reused one runs with another's size; omitted keeps limits."
+        },
+        "version": {
+          "description": "e.g. \"16-alpine\"",
+          "type": "string"
+        }
+      },
+      "required": [
+        "engine"
+      ],
+      "type": "object"
+    },
+    "DeploymentSpec": {
+      "additionalProperties": false,
+      "description": "DeploymentSpec is how an application runs and rolls out.",
+      "properties": {
+        "replicas": {
+          "description": "Replicas is 1 to 100; omitted keeps the current count, so a console scale is not undone.",
+          "type": "integer"
+        },
+        "runtime": {
+          "description": "Runtime service needs a location that runs a swarm; omitted, an existing app keeps its runtime.",
+          "enum": [
+            "container",
+            "service"
+          ],
+          "type": "string"
+        },
+        "strategy": {
+          "description": "Strategy is recreate, rolling or canary; omitted keeps the configured strategy.",
+          "enum": [
+            "canary",
+            "recreate",
+            "rolling"
+          ],
+          "type": "string"
+        },
+        "update": {
+          "$ref": "#/$defs/UpdateSpec",
+          "description": "Update tunes how Swarm rolls a new release of a service out."
+        }
+      },
+      "type": "object"
+    },
+    "DomainSpec": {
+      "additionalProperties": false,
+      "description": "DomainSpec wildcard also covers *.name; ownership verification is a runtime action.",
+      "properties": {
+        "tls": {
+          "description": "TLS omitted means acme.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DomainTLSSpec"
+            },
+            {
+              "description": "Deprecated: use tls.mode.",
+              "enum": [
+                "acme",
+                "custom"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "wildcard": {
+          "description": "Wildcard also claims every subdomain against other workspaces; it does not issue a wildcard certificate.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "DomainTLSSpec": {
+      "additionalProperties": false,
+      "description": "DomainTLSSpec also accepts the old string form (tls: acme|custom).",
+      "properties": {
+        "mode": {
+          "description": "Mode is the default certificate policy for routes under the domain.",
+          "enum": [
+            "acme",
+            "custom"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GitRepositorySpec": {
+      "additionalProperties": false,
+      "description": "GitRepositorySpec is safe to commit when the SecretRef vault entry is sealed.",
+      "properties": {
+        "auth": {
+          "description": "public|token|ssh (default token with a secretRef, else public)",
+          "enum": [
+            "public",
+            "ssh",
+            "token"
+          ],
+          "type": "string"
+        },
+        "secretRef": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    },
+    "GitSourceSpec": {
+      "additionalProperties": false,
+      "description": "GitSourceSpec webhook secret is generated on create and never declared.",
+      "properties": {
+        "allowEmpty": {
+          "type": "boolean"
+        },
+        "deletePolicy": {
+          "description": "DeletePolicy orphan (default) keeps a mistaken prune harmless; cascade tears resources down.",
+          "enum": [
+            "cascade",
+            "orphan"
+          ],
+          "type": "string"
+        },
+        "path": {
+          "description": "manifest directory (default .)",
+          "type": "string"
+        },
+        "prune": {
+          "type": "boolean"
+        },
+        "ref": {
+          "description": "branch, tag or commit (default main)",
+          "type": "string"
+        },
+        "repo": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string"
+        },
+        "requireSealedSecrets": {
+          "description": "RequireSealedSecrets refuses a sync whose manifests carry a plaintext Secret value.",
+          "type": "boolean"
+        },
+        "selfHeal": {
+          "type": "boolean"
+        },
+        "syncPolicy": {
+          "description": "manual|auto (default manual)",
+          "enum": [
+            "auto",
+            "manual"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "HealthcheckSpec": {
+      "additionalProperties": false,
+      "description": "HealthcheckSpec applies only stated fields; the rest keep their current value.",
+      "properties": {
+        "command": {
+          "description": "Command needs a shell in the image; an http check does not.",
+          "type": "string"
+        },
+        "intervalSeconds": {
+          "type": "integer"
+        },
+        "path": {
+          "description": "Path is the URL path an http check requests, e.g. /healthz.",
+          "type": "string"
+        },
+        "port": {
+          "description": "Port is the container port an http check probes. Omitted, the app's first port.",
+          "type": "integer"
+        },
+        "retries": {
+          "type": "integer"
+        },
+        "startPeriodSeconds": {
+          "type": "integer"
+        },
+        "timeoutSeconds": {
+          "type": "integer"
+        },
+        "type": {
+          "description": "Type is http, command, image (the image's HEALTHCHECK, default) or none (not even the image's).",
+          "enum": [
+            "command",
+            "http",
+            "image",
+            "none"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "JobPlacementSpec": {
+      "additionalProperties": false,
+      "description": "JobPlacementSpec has no location: a run always lands in its app's location.",
+      "properties": {
+        "node": {
+          "description": "Node is a node's fixed name; omitted, runs follow the app and its node-local volumes.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "JobSpec": {
+      "additionalProperties": false,
+      "description": "JobSpec never runs twice for the same commit; a failed run is not retried by the next sync.",
+      "properties": {
+        "app": {
+          "description": "App is the Application the command runs in. Immutable.",
+          "type": "string"
+        },
+        "backoffLimit": {
+          "description": "BackoffLimit 0 never retries; retries start a new run, a sync never does.",
+          "type": "integer"
+        },
+        "command": {
+          "description": "Command is the command to run, as a list of arguments (no shell).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "entrypoint": {
+          "description": "Entrypoint overrides the image's entrypoint.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Env is the run's own variables, on top of the app's; values support interpolation like an app's env.",
+          "type": "object"
+        },
+        "historyLimit": {
+          "description": "HistoryLimit is how many finished runs to keep; 0 keeps the default 20.",
+          "type": "integer"
+        },
+        "image": {
+          "description": "Image runs a different image in the app's runtime context; omitted runs the app's active release.",
+          "type": "string"
+        },
+        "inheritEnv": {
+          "description": "InheritEnv false runs without the app's and stack's variables; omitted is true.",
+          "type": "boolean"
+        },
+        "placement": {
+          "$ref": "#/$defs/JobPlacementSpec",
+          "description": "Placement pins runs to a node of the app's location; omitted keeps the current pin."
+        },
+        "registry": {
+          "description": "Registry names the Registry credential that pulls Image. Only valid with image.",
+          "type": "string"
+        },
+        "runPolicy": {
+          "description": "RunPolicy omitted means onChange.",
+          "enum": [
+            "onChange",
+            "once",
+            "onRelease",
+            "beforeRelease"
+          ],
+          "type": "string"
+        },
+        "secretEnv": {
+          "description": "SecretEnv names the env keys whose literal values are stored encrypted.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "security": {
+          "$ref": "#/$defs/SecuritySpec",
+          "description": "Security pins the account runs use; omitted inherits the app's."
+        },
+        "timeoutSeconds": {
+          "description": "TimeoutSeconds stops a run that takes longer; 0 uses the platform default. Required for beforeRelease.",
+          "type": "integer"
+        },
+        "waitForDeploy": {
+          "description": "WaitForDeploy (onChange only) runs on the new release; a failed deploy marks the run skipped.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "app",
+        "command"
+      ],
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "description": "Custom metadata belongs in Labels or Annotations, never as ad-hoc top-level keys.",
+      "properties": {
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "name": {
+          "type": "string"
+        },
+        "uid": {
+          "description": "UID survives restores and renames; when set it is matched ahead of name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "MiddlewareSpec": {
+      "additionalProperties": false,
+      "description": "MiddlewareSpec Rule is the gateway type's own configuration, passed through untranslated.",
+      "properties": {
+        "paths": {
+          "description": "Paths empty applies the middleware to everything the route serves.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rule": {
+          "additionalProperties": {},
+          "description": "Rule is the type's configuration, passed through to the gateway.",
+          "type": "object"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "MountSpec": {
+      "additionalProperties": false,
+      "description": "MountSpec attaches a managed Volume into the container filesystem.",
+      "properties": {
+        "config": {
+          "type": "string"
+        },
+        "key": {
+          "description": "Key makes Path that file's exact location; empty projects every key under Path as a directory.",
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "readOnly": {
+          "type": "boolean"
+        },
+        "volume": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "PlacementSpec": {
+      "additionalProperties": false,
+      "description": "PlacementSpec is where a stack or volume is created.",
+      "properties": {
+        "location": {
+          "description": "Location names where the resource is created; omitted, the workspace default. Fixed once created.",
+          "type": "string"
+        },
+        "node": {
+          "description": "Node is a node's fixed name inside the location (volumes and database instances); omitted, Miabi picks one. Fixed once created.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "PortSpec": {
+      "additionalProperties": false,
+      "description": "PortSpec exposure knobs are orthogonal: externalAccess is a public HTTPS URL, publish binds a raw node port.",
+      "properties": {
+        "container": {
+          "type": "integer"
+        },
+        "externalAccess": {
+          "description": "ExternalAccess requires the base domain to be configured platform-wide.",
+          "type": "boolean"
+        },
+        "hostPort": {
+          "type": "integer"
+        },
+        "name": {
+          "description": "Name lets a Route target the port by name instead of its number.",
+          "type": "string"
+        },
+        "primary": {
+          "description": "Primary marks the port behind MIABI_PORT, the internal URL and the bare external host (default: the first port).",
+          "type": "boolean"
+        },
+        "protocol": {
+          "description": "tcp|udp (default tcp)",
+          "enum": [
+            "tcp",
+            "udp"
+          ],
+          "type": "string"
+        },
+        "publish": {
+          "description": "HostPort 0 auto-allocates from the pool.",
+          "type": "boolean"
+        },
+        "scheme": {
+          "description": "http|https (default http)",
+          "enum": [
+            "http",
+            "https"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "container"
+      ],
+      "type": "object"
+    },
+    "ProjectSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "resources": {
+          "description": "Resources authored in this bundle. Each item is a full manifest document; the parser flattens them into the set.",
+          "items": {
+            "$ref": "#"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "ReconcileSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "policy": {
+          "description": "Policy inherit follows the platform's control manager mode; off, observe and enforce override it.",
+          "enum": [
+            "inherit",
+            "off",
+            "observe",
+            "enforce"
+          ],
+          "type": "string"
+        },
+        "restartExternalStops": {
+          "description": "RestartExternalStops lets enforce start the container again after a docker stop outside Miabi.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "RecoveryPointsSpec": {
+      "additionalProperties": false,
+      "description": "RecoveryPointsSpec Schedule is hourly, daily, weekly or a cron expression, like a database backup's.",
+      "properties": {
+        "concurrency": {
+          "description": "Concurrency is how many databases are dumped at once; 0 is the service default.",
+          "type": "integer"
+        },
+        "enabled": {
+          "description": "Enabled false removes the schedule this manifest declared.",
+          "type": "boolean"
+        },
+        "requireEncryption": {
+          "description": "RequireEncryption refuses the apply, and fails each run, while the workspace has no backup encryption.",
+          "type": "boolean"
+        },
+        "retention": {
+          "$ref": "#/$defs/RetentionSpec"
+        },
+        "schedule": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "RegistrySpec": {
+      "additionalProperties": false,
+      "description": "RegistrySpec Password is write-only and never in a plan; rotation converges via PasswordFP.",
+      "properties": {
+        "password": {
+          "type": "string"
+        },
+        "server": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ResourceSpec": {
+      "additionalProperties": false,
+      "description": "ResourceSpec caps memory/CPU and requests GPUs. Empty/zero means unlimited/none.",
+      "properties": {
+        "cpu": {
+          "description": "e.g. \"0.5\"",
+          "type": "string"
+        },
+        "gpu": {
+          "description": "GPUKind narrows the request to a vendor/model (\"nvidia\", \"NVIDIA A100-...\").",
+          "type": "integer"
+        },
+        "gpuCapabilities": {
+          "description": "GPUCapabilities sets the NVIDIA driver capabilities (compute, utility, video, graphics, display, compat32).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "gpuKind": {
+          "type": "string"
+        },
+        "memory": {
+          "description": "e.g. \"512Mi\"",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "RetentionSpec": {
+      "additionalProperties": false,
+      "description": "RetentionSpec 0 means unlimited for either rule.",
+      "properties": {
+        "days": {
+          "type": "integer"
+        },
+        "keep": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "RouteMaintenanceSpec": {
+      "additionalProperties": false,
+      "description": "RouteMaintenanceSpec unset fields keep the gateway defaults (503 and a short notice).",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "html": {
+          "description": "HTML is served to browsers; Message still answers API clients.",
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "statusCode": {
+          "description": "StatusCode must be 4xx or 5xx: a 2xx parked route reads as healthy to monitors and search engines.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enabled"
+      ],
+      "type": "object"
+    },
+    "RouteSecuritySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "exploitProtection": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "RouteSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "advancedConfig": {
+          "description": "AdvancedConfig is raw Goma route YAML that SUPERSEDES the structured fields above.",
+          "type": "string"
+        },
+        "app": {
+          "description": "target application name",
+          "type": "string"
+        },
+        "certificate": {
+          "description": "Deprecated: use tls.certificate. Still accepted; setting both is an error.",
+          "type": "string"
+        },
+        "hosts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "maintenance": {
+          "$ref": "#/$defs/RouteMaintenanceSpec",
+          "description": "Maintenance omitted means serving, so removing the block resumes traffic."
+        },
+        "methods": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "middlewares": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "path": {
+          "type": "string"
+        },
+        "port": {
+          "description": "Port is a container port number, or the name of one of the app's ports.",
+          "oneOf": [
+            {
+              "maximum": 65535,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+              "type": "string"
+            }
+          ]
+        },
+        "rewrite": {
+          "type": "string"
+        },
+        "security": {
+          "$ref": "#/$defs/RouteSecuritySpec",
+          "description": "Security carries the gateway's per-route switches."
+        },
+        "tls": {
+          "description": "TLS omitted serves HTTPS with a certificate issued by ACME.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RouteTLSSpec"
+            },
+            {
+              "description": "Deprecated: use the tls block.",
+              "enum": [
+                "acme",
+                "custom",
+                "off"
+              ],
+              "type": "string"
+            }
+          ]
+        },
+        "tlsProvider": {
+          "description": "Deprecated: use tls.provider. Still accepted; setting both is an error.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "app",
+        "hosts"
+      ],
+      "type": "object"
+    },
+    "RouteTLSSpec": {
+      "additionalProperties": false,
+      "description": "RouteTLSSpec also accepts the old string form (tls: acme|custom|off).",
+      "properties": {
+        "certificate": {
+          "description": "Certificate serves an imported certificate instead of an ACME one.",
+          "type": "string"
+        },
+        "enabled": {
+          "description": "Enabled false serves plain HTTP; omitted means true.",
+          "type": "boolean"
+        },
+        "provider": {
+          "description": "Provider is the gateway certificate provider that issues the ACME certificate; omitted, the gateway default.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "SealedSecretSpec": {
+      "additionalProperties": false,
+      "description": "SealedSecretSpec opens only in the workspace and name it was sealed for; compared by fingerprint.",
+      "properties": {
+        "value": {
+          "description": "Value is the output of `miabi secrets seal`: sealed:v1:\u003ckeyVersion\u003e:\u003cdata\u003e. Never plaintext.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "SecretSpec": {
+      "additionalProperties": false,
+      "description": "SecretSpec generation options mirror the console generator so both mean the same thing.",
+      "properties": {
+        "generate": {
+          "type": "boolean"
+        },
+        "length": {
+          "type": "integer"
+        },
+        "minNumbers": {
+          "description": "Asking for a minimum of symbols implies symbols.",
+          "type": "integer"
+        },
+        "minSpecial": {
+          "type": "integer"
+        },
+        "symbols": {
+          "type": "boolean"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "SecuritySpec": {
+      "additionalProperties": false,
+      "description": "SecuritySpec omitted fields mean the container default, so removing one converges.",
+      "properties": {
+        "addCapabilities": {
+          "description": "Deprecated: use capabilities.add. Still accepted; setting both is an error.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/CapabilitiesSpec",
+          "description": "Capabilities adds Linux capabilities beyond Docker's default set and drops any from it."
+        },
+        "devices": {
+          "description": "Devices are host device nodes exposed to the container, e.g. [\"/dev/net/tun\"].",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "noNewPrivileges": {
+          "description": "NoNewPrivileges false is refused under the restricted profile rather than silently overridden.",
+          "type": "boolean"
+        },
+        "readOnlyRootFilesystem": {
+          "description": "ReadOnlyRootFilesystem leaves volumes writable, so paths like /tmp need a volume.",
+          "type": "boolean"
+        },
+        "runAsUser": {
+          "description": "RunAsUser empty keeps the image user; restricted workspaces must use a non-root numeric uid or apply refuses.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "SourceSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "buildEnv": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "BuildEnv is for the build only, not the running container; runtime env belongs in spec.env.",
+          "type": "object"
+        },
+        "buildMethod": {
+          "description": "BuildMethod empty means auto: Dockerfile if present, else buildpacks.",
+          "enum": [
+            "auto",
+            "buildpack",
+            "dockerfile"
+          ],
+          "type": "string"
+        },
+        "builder": {
+          "description": "Builder and Buildpacks apply to the buildpack path only.",
+          "type": "string"
+        },
+        "buildpacks": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "git": {
+          "description": "Git is the repository URL (https or ssh). Required.",
+          "type": "string"
+        },
+        "ref": {
+          "description": "Ref is the branch, tag or commit to build. Empty builds the repository's default branch.",
+          "type": "string"
+        },
+        "repository": {
+          "description": "Repository names a GitRepository in the bundle or one already in the workspace.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "git"
+      ],
+      "type": "object"
+    },
+    "StackSpec": {
+      "additionalProperties": false,
+      "description": "StackSpec groups applications into one logical unit / network.",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Env is shared by every member application, injected on its next deploy; a member's own variable with the same key wins. Values interpolate like application env.",
+          "type": "object"
+        },
+        "placement": {
+          "$ref": "#/$defs/PlacementSpec",
+          "description": "Placement is where the stack is created. Member applications that name no location follow it."
+        },
+        "secretEnv": {
+          "description": "keys stored encrypted; vault references need none, apply-resolved credentials are added",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "UpdateSpec": {
+      "additionalProperties": false,
+      "description": "UpdateSpec is a service rollout: how many tasks are replaced at once, and the pause between batches.",
+      "properties": {
+        "delaySeconds": {
+          "type": "integer"
+        },
+        "parallelism": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "VolumeSpec": {
+      "additionalProperties": false,
+      "description": "VolumeSpec declares persistent storage.",
+      "properties": {
+        "placement": {
+          "$ref": "#/$defs/PlacementSpec",
+          "description": "Placement is where the volume is created."
+        },
+        "size": {
+          "description": "e.g. \"5Gi\" (0/empty = unbounded)",
+          "type": "string"
+        },
+        "storageClass": {
+          "description": "StorageClass is immutable, so apply refuses an edit; omit it to keep the manifest portable across installs.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$id": "https://docs.miabi.io/schema/miabi.io-v1.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Application"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "spec": {
+                "$ref": "#/$defs/ApplicationSpec"
+              }
+            }
+          },
+          {
+            "properties": {
+              "spec": {
+                "description": "An application either pulls an image or builds one from source — set exactly one of image and source.",
+                "oneOf": [
+                  {
+                    "required": [
+                      "image"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "source"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Config"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/ConfigSpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "CronJob"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/CronJobSpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Database"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/DatabaseSpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "DatabaseInstance"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/DatabaseInstanceSpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Domain"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/DomainSpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "GitRepository"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/GitRepositorySpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "GitSource"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/GitSourceSpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Job"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/JobSpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Middleware"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/MiddlewareSpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Project"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/ProjectSpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Registry"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/RegistrySpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Route"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/RouteSpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "SealedSecret"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/SealedSecretSpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Secret"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/SecretSpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Stack"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/StackSpec"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Volume"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/VolumeSpec"
+          }
+        }
+      }
+    }
+  ],
+  "description": "A declarative Miabi resource. Manifests are strictly parsed: an unknown key is an error, not a silently ignored typo.",
+  "properties": {
+    "apiVersion": {
+      "const": "miabi.io/v1",
+      "description": "The only accepted API version."
+    },
+    "kind": {
+      "description": "The resource kind. Decides which fields `spec` accepts.",
+      "enum": [
+        "Application",
+        "Config",
+        "CronJob",
+        "Database",
+        "DatabaseInstance",
+        "Domain",
+        "GitRepository",
+        "GitSource",
+        "Job",
+        "Middleware",
+        "Project",
+        "Registry",
+        "Route",
+        "SealedSecret",
+        "Secret",
+        "Stack",
+        "Volume"
+      ]
+    },
+    "metadata": {
+      "$ref": "#/$defs/Meta"
+    },
+    "spec": {
+      "description": "Kind-specific configuration.",
+      "type": "object"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata"
+  ],
+  "title": "Miabi manifest (miabi.io/v1)",
+  "type": "object"
+}

@@ -1,0 +1,347 @@
+{
+  "Miabi Application": {
+    "prefix": [
+      "miabiapplication",
+      "miabi-application"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Application",
+      "metadata:",
+      "  name: ${1:guestbook}",
+      "spec:",
+      "  image: ${2:miabi/guestbook}",
+      "  tag: \"${3:3.4.0}\"",
+      "  ports:",
+      "    - name: ${4:http}",
+      "      container: ${5:8080}",
+      "      externalAccess: true",
+      "  healthcheck:",
+      "    type: http",
+      "    path: ${6:/healthz}",
+      "  env:",
+      "    ${7:APP_NAME}: ${8:Miabi Guestbook}",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 Application resource"
+  },
+  "Miabi Stack": {
+    "prefix": [
+      "miabistack",
+      "miabi-stack"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Stack",
+      "metadata:",
+      "  name: ${1:guestbook}",
+      "spec:",
+      "  description: ${2:Guestbook and its dependencies}",
+      "  env:",
+      "    DATABASE_URL: \"{{ .databases.${3:guestbook-db}.uri }}\"",
+      "    ADMIN_TOKEN: \"\\${{ secrets.${4:admin-token} }}\"",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 Stack resource"
+  },
+  "Miabi Database": {
+    "prefix": [
+      "miabidatabase",
+      "miabi-database"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Database",
+      "metadata:",
+      "  name: ${1:guestbook-db}",
+      "spec:",
+      "  engine: ${2|postgres,mysql,mariadb,mongodb,redis,libsql|}",
+      "  version: \"${3:17-alpine}\"",
+      "  instance:",
+      "    type: ${4|auto,dedicated,shared|}",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 Database resource"
+  },
+  "Miabi Volume": {
+    "prefix": [
+      "miabivolume",
+      "miabi-volume"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Volume",
+      "metadata:",
+      "  name: ${1:guestbook-data}",
+      "spec: {}",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 Volume resource"
+  },
+  "Miabi Route": {
+    "prefix": [
+      "miabiroute",
+      "miabi-route"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Route",
+      "metadata:",
+      "  name: ${1:guestbook}",
+      "spec:",
+      "  hosts:",
+      "    - ${2:example.com}",
+      "  app: ${3:guestbook}",
+      "  port: ${4:8080}",
+      "  tls:",
+      "    enabled: ${5|true,false|}",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 Route resource"
+  },
+  "Miabi Secret": {
+    "prefix": [
+      "miabisecret",
+      "miabi-secret"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Secret",
+      "metadata:",
+      "  name: ${1:app-key}",
+      "spec:",
+      "  generate: true",
+      "  length: ${2:48}",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 Secret resource"
+  },
+  "Miabi Config": {
+    "prefix": [
+      "miabiconfig",
+      "miabi-config"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Config",
+      "metadata:",
+      "  name: ${1:app-conf}",
+      "spec:",
+      "  data:",
+      "    ${2:app.conf}: |",
+      "      ${3:# file contents}",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 Config resource"
+  },
+  "Miabi Domain": {
+    "prefix": [
+      "miabidomain",
+      "miabi-domain"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Domain",
+      "metadata:",
+      "  name: ${1:example.com}",
+      "spec:",
+      "  tls:",
+      "    mode: ${2|acme,custom|}",
+      "  wildcard: ${3|false,true|}",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 Domain resource"
+  },
+  "Miabi Registry": {
+    "prefix": [
+      "miabiregistry",
+      "miabi-registry"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Registry",
+      "metadata:",
+      "  name: ${1:ghcr}",
+      "spec:",
+      "  server: ${2:ghcr.io}",
+      "  username: ${3:acme}",
+      "  password: \"\\${{ secrets.${4:GHCR_TOKEN} }}\"",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 Registry resource"
+  },
+  "Miabi Project": {
+    "prefix": [
+      "miabiproject",
+      "miabi-project"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Project",
+      "metadata:",
+      "  name: ${1:guestbook}",
+      "spec:",
+      "  description: ${2:Everything this repository deploys}",
+      "  resources:",
+      "    - apiVersion: miabi.io/v1",
+      "      kind: Application",
+      "      metadata: { name: ${3:guestbook} }",
+      "      spec:",
+      "        image: ${4:miabi/guestbook}",
+      "        tag: \"${5:3.4.0}\"",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 Project resource"
+  },
+  "Miabi DatabaseInstance": {
+    "prefix": [
+      "miabidatabaseinstance",
+      "miabi-databaseinstance"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: DatabaseInstance",
+      "metadata:",
+      "  name: ${1:guestbook-pg}",
+      "spec:",
+      "  engine: ${2|postgres,mysql,mariadb,mongodb|}",
+      "  version: \"${3:17-alpine}\"",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 DatabaseInstance resource"
+  },
+  "Miabi Job": {
+    "prefix": [
+      "miabijob",
+      "miabi-job"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Job",
+      "metadata:",
+      "  name: ${1:migrate}",
+      "spec:",
+      "  app: ${2:guestbook}",
+      "  command: [${3:\"migrate\"}]",
+      "  runPolicy: ${4|onChange,once,onRelease,beforeRelease|}",
+      "  timeoutSeconds: ${5:600}",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 Job resource"
+  },
+  "Miabi CronJob": {
+    "prefix": [
+      "miabicronjob",
+      "miabi-cronjob"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: CronJob",
+      "metadata:",
+      "  name: ${1:nightly-cleanup}",
+      "spec:",
+      "  app: ${2:guestbook}",
+      "  schedule: \"${3:0 3 * * *}\"",
+      "  command: [${4:\"cleanup\"}]",
+      "  concurrencyPolicy: ${5|forbid,allow,replace|}",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 CronJob resource"
+  },
+  "Miabi GitRepository": {
+    "prefix": [
+      "miabigitrepository",
+      "miabi-gitrepository"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: GitRepository",
+      "metadata:",
+      "  name: ${1:miabi-examples}",
+      "spec:",
+      "  url: ${2:https://github.com/miabi-io/examples.git}",
+      "  auth: ${3|token,ssh,public|}",
+      "  secretRef: ${4:github-token}",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 GitRepository resource"
+  },
+  "Miabi GitSource": {
+    "prefix": [
+      "miabigitsource",
+      "miabi-gitsource"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: GitSource",
+      "metadata:",
+      "  name: ${1:guestbook}",
+      "spec:",
+      "  repository: ${2:miabi-examples}",
+      "  ref: ${3:main}",
+      "  path: ${4:gitops/full-stack}",
+      "  syncPolicy: ${5|manual,auto|}",
+      "  prune: ${6|false,true|}",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 GitSource resource"
+  },
+  "Miabi Middleware": {
+    "prefix": [
+      "miabimiddleware",
+      "miabi-middleware"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Middleware",
+      "metadata:",
+      "  name: ${1:api-ratelimit}",
+      "spec:",
+      "  type: ${2:rateLimit}",
+      "  paths: [\"${3:/api}\"]",
+      "  rule: { unit: ${4:minute}, requestsPerUnit: ${5:60} }",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 Middleware resource"
+  },
+  "Miabi SealedSecret": {
+    "prefix": [
+      "miabisealedsecret",
+      "miabi-sealedsecret"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: SealedSecret",
+      "metadata:",
+      "  name: ${1:app-key}",
+      "spec:",
+      "  value: \"${2:sealed:v1:...}\"",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 SealedSecret: paste the output of `miabi secrets seal`"
+  },
+  "Miabi mount a config": {
+    "prefix": [
+      "miabimount-config"
+    ],
+    "body": [
+      "- config: ${1:app-conf}",
+      "  key: ${2:app.conf}",
+      "  path: ${3:/etc/app/app.conf}",
+      "  mode: \"${4:0444}\"",
+      "$0"
+    ],
+    "description": "Mount one file from a Config into an application"
+  },
+  "Miabi mount a volume": {
+    "prefix": [
+      "miabimount-volume"
+    ],
+    "body": [
+      "- volume: ${1:guestbook-data}",
+      "  path: ${2:/data}",
+      "$0"
+    ],
+    "description": "Mount a Volume into an application"
+  }
+}

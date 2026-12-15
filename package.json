@@ -1,0 +1,586 @@
+{
+  "name": "miabi",
+  "displayName": "Miabi",
+  "description": "Write and validate Miabi manifests and pipelines, browse your workspace and deploy from VS Code.",
+  "version": "0.1.1",
+  "publisher": "miabi-io",
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "miabi",
+    "self-hosted",
+    "cloud",
+    "manifests",
+    "yaml",
+    "gitops",
+    "deploy",
+    "docker"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/miabi-io/vscode-miabi.git"
+  },
+  "homepage": "https://docs.miabi.io",
+  "bugs": {
+    "url": "https://github.com/miabi-io/vscode-miabi/issues"
+  },
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#101A37",
+    "theme": "dark"
+  },
+  "preview": true,
+  "activationEvents": [
+    "onLanguage:yaml",
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Completion, validation and snippets work in Restricted Mode. The CLI path is only read from user settings.",
+      "restrictedConfigurations": [
+        "miabi.cliPath"
+      ]
+    }
+  },
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "miabi.previewPlan",
+        "title": "Preview plan (dry run)",
+        "category": "Miabi",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "miabi.apply",
+        "title": "Apply manifest",
+        "category": "Miabi",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "miabi.delete",
+        "title": "Delete what this manifest names",
+        "category": "Miabi",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "miabi.deploy",
+        "title": "Deploy app",
+        "category": "Miabi",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "miabi.rollback",
+        "title": "Roll back app",
+        "category": "Miabi",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "miabi.logs",
+        "title": "Tail app logs",
+        "category": "Miabi",
+        "icon": "$(output)"
+      },
+      {
+        "command": "miabi.status",
+        "title": "Show app status",
+        "category": "Miabi",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "miabi.switchWorkspace",
+        "title": "Switch workspace",
+        "category": "Miabi",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "miabi.switchContext",
+        "title": "Switch context",
+        "category": "Miabi",
+        "icon": "$(server)"
+      },
+      {
+        "command": "miabi.deleteContext",
+        "title": "Delete context",
+        "category": "Miabi",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "miabi.pinApp",
+        "title": "Pin an app",
+        "category": "Miabi",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "miabi.signIn",
+        "title": "Sign in",
+        "category": "Miabi",
+        "icon": "$(sign-in)"
+      },
+      {
+        "command": "miabi.menu",
+        "title": "Show menu",
+        "category": "Miabi"
+      },
+      {
+        "command": "miabi.refresh",
+        "title": "Refresh",
+        "category": "Miabi",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "miabi.showContext",
+        "title": "Show current context",
+        "category": "Miabi"
+      },
+      {
+        "command": "miabi.openConsole",
+        "title": "Open console",
+        "category": "Miabi",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "miabi.openInConsole",
+        "title": "Open in console",
+        "category": "Miabi",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "miabi.goToManifest",
+        "title": "Go to manifest",
+        "category": "Miabi",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "miabi.showOutput",
+        "title": "Show output",
+        "category": "Miabi"
+      },
+      {
+        "command": "miabi.viewManifest",
+        "title": "View live manifest",
+        "category": "Miabi",
+        "icon": "$(file-code)"
+      },
+      {
+        "command": "miabi.compareWithLive",
+        "title": "Compare with live",
+        "category": "Miabi",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "miabi.saveManifest",
+        "title": "Save to workspace",
+        "category": "Miabi",
+        "icon": "$(save-as)"
+      },
+      {
+        "command": "miabi.revealSecret",
+        "title": "Reveal and copy",
+        "category": "Miabi",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "miabi.copyDbCredentials",
+        "title": "Copy connection URI",
+        "category": "Miabi",
+        "icon": "$(key)"
+      },
+      {
+        "command": "miabi.dbLogs",
+        "title": "Tail database logs",
+        "category": "Miabi",
+        "icon": "$(output)"
+      },
+      {
+        "command": "miabi.openConfigKey",
+        "title": "Open config file",
+        "category": "Miabi"
+      },
+      {
+        "command": "miabi.openRoute",
+        "title": "Open in browser",
+        "category": "Miabi",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "miabi.copyName",
+        "title": "Copy name",
+        "category": "Miabi",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "miabi.runPipeline",
+        "title": "Run pipeline",
+        "category": "Miabi",
+        "icon": "$(play)"
+      },
+      {
+        "command": "miabi.installCli",
+        "title": "Install the miabi CLI",
+        "category": "Miabi",
+        "icon": "$(cloud-download)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "miabi.saveManifest",
+          "when": "miabi.isLiveManifest",
+          "group": "navigation@1"
+        },
+        {
+          "command": "miabi.previewPlan",
+          "when": "miabi.isManifest",
+          "group": "navigation@1"
+        },
+        {
+          "command": "miabi.apply",
+          "when": "miabi.isManifest",
+          "group": "navigation@2"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "miabi.refresh",
+          "when": "view == miabi.workspace",
+          "group": "navigation@1"
+        },
+        {
+          "command": "miabi.switchWorkspace",
+          "when": "view == miabi.workspace && miabi.signedIn",
+          "group": "navigation@2"
+        },
+        {
+          "command": "miabi.openConsole",
+          "when": "view == miabi.workspace && miabi.signedIn",
+          "group": "navigation@3"
+        },
+        {
+          "command": "miabi.signIn",
+          "when": "view == miabi.contexts",
+          "group": "navigation@1"
+        },
+        {
+          "command": "miabi.refresh",
+          "when": "view == miabi.contexts",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "miabi.deploy",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?$/",
+          "group": "inline"
+        },
+        {
+          "command": "miabi.logs",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?$/",
+          "group": "inline"
+        },
+        {
+          "command": "miabi.deploy",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?$/",
+          "group": "1_actions@0"
+        },
+        {
+          "command": "miabi.rollback",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?$/",
+          "group": "1_actions@1"
+        },
+        {
+          "command": "miabi.logs",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?$/",
+          "group": "1_actions@2"
+        },
+        {
+          "command": "miabi.status",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?$/",
+          "group": "1_actions@3"
+        },
+        {
+          "command": "miabi.dbLogs",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(db)(\\.declared)?$/",
+          "group": "inline"
+        },
+        {
+          "command": "miabi.dbLogs",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(db)(\\.declared)?$/",
+          "group": "1_actions@1"
+        },
+        {
+          "command": "miabi.copyDbCredentials",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(db)(\\.declared)?$/",
+          "group": "1_actions@2"
+        },
+        {
+          "command": "miabi.openRoute",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(route)(\\.declared)?$/",
+          "group": "inline"
+        },
+        {
+          "command": "miabi.openRoute",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(route)(\\.declared)?$/",
+          "group": "1_actions@1"
+        },
+        {
+          "command": "miabi.revealSecret",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(secret)(\\.declared)?$/",
+          "group": "1_actions@1"
+        },
+        {
+          "command": "miabi.runPipeline",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(pipeline)(\\.declared)?$/",
+          "group": "inline"
+        },
+        {
+          "command": "miabi.runPipeline",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(pipeline)(\\.declared)?$/",
+          "group": "1_actions@1"
+        },
+        {
+          "command": "miabi.openInConsole",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app|db|volume|route|domain|job|cronjob|config|secret|stack|pipeline|repo)(\\.declared)?$/",
+          "group": "2_open@1"
+        },
+        {
+          "command": "miabi.goToManifest",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app|db|volume|route|domain|job|cronjob|config|secret|stack|pipeline|repo)\\.declared$/",
+          "group": "2_open@2"
+        },
+        {
+          "command": "miabi.viewManifest",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.app(\\.declared)?$/",
+          "group": "inline"
+        },
+        {
+          "command": "miabi.viewManifest",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.app(\\.declared)?$/",
+          "group": "2_open@3"
+        },
+        {
+          "command": "miabi.compareWithLive",
+          "when": "view == miabi.workspace && viewItem == miabi.app.declared",
+          "group": "2_open@4"
+        },
+        {
+          "command": "miabi.copyName",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app|db|volume|route|domain|job|cronjob|config|secret|stack|pipeline|repo)(\\.declared)?$|^miabi\\.logicalDb$/",
+          "group": "3_copy@1"
+        },
+        {
+          "command": "miabi.switchContext",
+          "when": "view == miabi.contexts && viewItem == miabi.context",
+          "group": "inline"
+        },
+        {
+          "command": "miabi.deleteContext",
+          "when": "view == miabi.contexts && viewItem =~ /^miabi\\.context/",
+          "group": "1_actions@1"
+        },
+        {
+          "command": "miabi.previewPlan",
+          "when": "view == miabi.manifests && viewItem == miabi.manifestFile",
+          "group": "inline"
+        },
+        {
+          "command": "miabi.previewPlan",
+          "when": "view == miabi.manifests && viewItem == miabi.manifestFile",
+          "group": "1_actions@1"
+        },
+        {
+          "command": "miabi.apply",
+          "when": "view == miabi.manifests && viewItem == miabi.manifestFile",
+          "group": "1_actions@2"
+        },
+        {
+          "command": "miabi.delete",
+          "when": "view == miabi.manifests && viewItem == miabi.manifestFile",
+          "group": "1_actions@3"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "miabi.previewPlan",
+          "when": "miabi.isManifest"
+        },
+        {
+          "command": "miabi.apply",
+          "when": "miabi.isManifest"
+        },
+        {
+          "command": "miabi.delete",
+          "when": "miabi.isManifest"
+        },
+        {
+          "command": "miabi.deleteContext",
+          "when": "false"
+        },
+        {
+          "command": "miabi.menu",
+          "when": "false"
+        },
+        {
+          "command": "miabi.openInConsole",
+          "when": "false"
+        },
+        {
+          "command": "miabi.goToManifest",
+          "when": "false"
+        },
+        {
+          "command": "miabi.compareWithLive",
+          "when": "false"
+        },
+        {
+          "command": "miabi.showOutput",
+          "when": "false"
+        },
+        {
+          "command": "miabi.saveManifest",
+          "when": "miabi.isLiveManifest"
+        },
+        {
+          "command": "miabi.revealSecret",
+          "when": "false"
+        },
+        {
+          "command": "miabi.copyDbCredentials",
+          "when": "false"
+        },
+        {
+          "command": "miabi.dbLogs",
+          "when": "false"
+        },
+        {
+          "command": "miabi.openConfigKey",
+          "when": "false"
+        },
+        {
+          "command": "miabi.openRoute",
+          "when": "false"
+        },
+        {
+          "command": "miabi.copyName",
+          "when": "false"
+        },
+        {
+          "command": "miabi.installCli",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Miabi",
+      "properties": {
+        "miabi.cliPath": {
+          "type": "string",
+          "default": "miabi",
+          "description": "Path to the miabi CLI. Machine-level only, so a repository cannot point it at its own program. The extension never stores a token: the CLI owns authentication.",
+          "scope": "machine"
+        },
+        "miabi.confirmApply": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ask before applying a manifest. Applying converges a live workspace."
+        },
+        "miabi.manifestGlobs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/*.miabi.yaml",
+            "**/*.miabi.yml"
+          ],
+          "description": "Paths that get manifest validation before they declare an apiVersion. Any YAML that declares apiVersion: miabi.io/v1 is detected regardless of path, and a file that declares another apiVersion (Kubernetes, for example) is never treated as a Miabi manifest."
+        },
+        "miabi.highlightContexts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Contexts to paint red in the status bar, as globs matched against the context name, workspace name or server host, e.g. `prod*` or `*.example.com`. Makes it hard to apply to production by accident."
+        },
+        "miabi.statusBar.showContext": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also show the context name, in parentheses after the workspace. Context names are usually the server's host name."
+        },
+        "miabi.checkReferences": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Warn when a manifest or pipeline names an app, secret, volume or config that neither exists in the current workspace nor is declared in this folder."
+        },
+        "miabi.liveLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show each resource's live state (live / not created yet) above it in a manifest."
+        }
+      }
+    },
+    "icons": {
+      "miabi-mark": {
+        "description": "Miabi mark",
+        "default": {
+          "fontPath": "media/miabi-icons.ttf",
+          "fontCharacter": "\\E001"
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "miabi",
+          "title": "Miabi",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "miabi": [
+        {
+          "id": "miabi.workspace",
+          "name": "Workspace",
+          "icon": "media/activity.svg"
+        },
+        {
+          "id": "miabi.contexts",
+          "name": "Contexts",
+          "visibility": "collapsed"
+        },
+        {
+          "id": "miabi.manifests",
+          "name": "Manifests",
+          "visibility": "collapsed"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "tsc -p ./ && node --test \"out/test/*.test.js\"",
+    "sync-schema": "cd ../miabi && make schema",
+    "icons": "python3 scripts/mark.py ../branding/miabi_mark_white.svg media/activity.svg && python3 scripts/icon-font.py ../branding/miabi_mark_simple_white.svg media/miabi-icons.ttf",
+    "package": "npx @vscode/vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.5.0"
+  },
+  "extensionDependencies": [
+    "redhat.vscode-yaml"
+  ]
+}
