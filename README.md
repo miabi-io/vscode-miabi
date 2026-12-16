@@ -6,7 +6,7 @@ workspace, and plan, apply and deploy without leaving the editor.
 Miabi parses manifests **strictly**: an unknown key is an error, not a silently ignored typo. Without an
 editor that knows the schema, you only find out when you apply. This extension catches it as you type.
 
-![Writing a manifest from a snippet, and the schema catching a typo](media/screenshots/hero.gif)
+![Writing a manifest from a snippet, deploying a change from the editor, and opening a GitOps project's resource graph](media/screenshots/hero.gif)
 
 ## Quick start
 
