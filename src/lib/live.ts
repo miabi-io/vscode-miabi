@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import * as vscode from 'vscode'
-import { Cli, CliMissingError, cleanError } from './cli'
+import { CliMissingError, Runner, cleanError } from './run'
+
+export const LIVE_SCHEME = 'miabi-live'
 
 export interface ContextView {
   name: string
@@ -25,7 +27,7 @@ export class MiabiState implements vscode.Disposable {
   reachDetail = ''
   private reachToken = 0
 
-  constructor(private readonly cli: Cli) {}
+  constructor(private readonly cli: Runner) {}
 
   get key(): string {
     return this.current ? `${this.current.name}/${this.current.workspace ?? ''}` : ''
@@ -125,7 +127,7 @@ export class LiveIndex implements vscode.Disposable {
   private readonly sub: vscode.Disposable
 
   constructor(
-    private readonly cli: Cli,
+    private readonly cli: Runner,
     private readonly state: MiabiState,
   ) {
     this.sub = state.onDidChange(() => {

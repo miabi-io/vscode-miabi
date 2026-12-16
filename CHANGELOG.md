@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+
+- Runs in VS Code for the Web (vscode.dev, github.dev): completion, validation, snippets, go to
+  definition, the Manifests view and the resource graph, without live status. Commands that need the
+  CLI are hidden there.
+
 ## 0.1.4
 
 - Resource graph: the resources of a file or folder and the references between them, with live status,

@@ -2,7 +2,7 @@
   "name": "miabi",
   "displayName": "Miabi",
   "description": "Write and validate Miabi manifests and pipelines, browse your workspace and deploy from VS Code.",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "publisher": "miabi-io",
   "license": "Apache-2.0",
   "engines": {
@@ -49,9 +49,14 @@
       "restrictedConfigurations": [
         "miabi.cliPath"
       ]
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "Completion, validation, snippets and go to definition work on remote repositories. Commands that run the miabi CLI need files on disk."
     }
   },
   "main": "./out/extension.js",
+  "browser": "./dist/web/extension.js",
   "contributes": {
     "commands": [
       {
@@ -252,12 +257,12 @@
         },
         {
           "command": "miabi.previewPlan",
-          "when": "miabi.isManifest",
+          "when": "miabi.isManifest && !miabi.web",
           "group": "navigation@1"
         },
         {
           "command": "miabi.apply",
-          "when": "miabi.isManifest",
+          "when": "miabi.isManifest && !miabi.web",
           "group": "navigation@2"
         },
         {
@@ -416,37 +421,37 @@
         },
         {
           "command": "miabi.previewPlan",
-          "when": "view == miabi.manifests && viewItem == miabi.manifestFile",
+          "when": "view == miabi.manifests && viewItem == miabi.manifestFile && !miabi.web",
           "group": "inline"
         },
         {
           "command": "miabi.previewPlan",
-          "when": "view == miabi.manifests && viewItem == miabi.manifestFile",
+          "when": "view == miabi.manifests && viewItem == miabi.manifestFile && !miabi.web",
           "group": "1_actions@1"
         },
         {
           "command": "miabi.apply",
-          "when": "view == miabi.manifests && viewItem == miabi.manifestFile",
+          "when": "view == miabi.manifests && viewItem == miabi.manifestFile && !miabi.web",
           "group": "1_actions@2"
         },
         {
           "command": "miabi.delete",
-          "when": "view == miabi.manifests && viewItem == miabi.manifestFile",
+          "when": "view == miabi.manifests && viewItem == miabi.manifestFile && !miabi.web",
           "group": "1_actions@3"
         }
       ],
       "commandPalette": [
         {
           "command": "miabi.previewPlan",
-          "when": "miabi.isManifest"
+          "when": "miabi.isManifest && !miabi.web"
         },
         {
           "command": "miabi.apply",
-          "when": "miabi.isManifest"
+          "when": "miabi.isManifest && !miabi.web"
         },
         {
           "command": "miabi.delete",
-          "when": "miabi.isManifest"
+          "when": "miabi.isManifest && !miabi.web"
         },
         {
           "command": "miabi.showGraph",
@@ -454,7 +459,7 @@
         },
         {
           "command": "miabi.showGitOpsGraph",
-          "when": "miabi.signedIn"
+          "when": "miabi.signedIn && !miabi.web"
         },
         {
           "command": "miabi.deleteContext",
@@ -482,7 +487,7 @@
         },
         {
           "command": "miabi.saveManifest",
-          "when": "miabi.isLiveManifest"
+          "when": "miabi.isLiveManifest && !miabi.web"
         },
         {
           "command": "miabi.revealSecret",
@@ -511,6 +516,58 @@
         {
           "command": "miabi.installCli",
           "when": "false"
+        },
+        {
+          "command": "miabi.deploy",
+          "when": "!miabi.web"
+        },
+        {
+          "command": "miabi.rollback",
+          "when": "!miabi.web"
+        },
+        {
+          "command": "miabi.logs",
+          "when": "!miabi.web"
+        },
+        {
+          "command": "miabi.status",
+          "when": "!miabi.web"
+        },
+        {
+          "command": "miabi.switchWorkspace",
+          "when": "!miabi.web"
+        },
+        {
+          "command": "miabi.switchContext",
+          "when": "!miabi.web"
+        },
+        {
+          "command": "miabi.pinApp",
+          "when": "!miabi.web"
+        },
+        {
+          "command": "miabi.signIn",
+          "when": "!miabi.web"
+        },
+        {
+          "command": "miabi.refresh",
+          "when": "!miabi.web"
+        },
+        {
+          "command": "miabi.showContext",
+          "when": "!miabi.web"
+        },
+        {
+          "command": "miabi.openConsole",
+          "when": "!miabi.web"
+        },
+        {
+          "command": "miabi.viewManifest",
+          "when": "!miabi.web"
+        },
+        {
+          "command": "miabi.runPipeline",
+          "when": "!miabi.web"
         }
       ],
       "explorer/context": [
@@ -594,12 +651,14 @@
         {
           "id": "miabi.workspace",
           "name": "Workspace",
-          "icon": "media/activity.svg"
+          "icon": "media/activity.svg",
+          "when": "!miabi.web"
         },
         {
           "id": "miabi.contexts",
           "name": "Contexts",
-          "visibility": "collapsed"
+          "visibility": "collapsed",
+          "when": "!miabi.web"
         },
         {
           "id": "miabi.manifests",
@@ -611,7 +670,8 @@
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
+    "compile": "tsc -p ./ && npm run bundle-web",
+    "bundle-web": "esbuild src/web.ts --bundle --platform=browser --format=cjs --target=es2022 --external:vscode --minify --outfile=dist/web/extension.js",
     "watch": "tsc -watch -p ./",
     "test": "tsc -p ./ && node --test \"out/test/*.test.js\"",
     "sync-schema": "cd ../miabi && make schema",
@@ -621,6 +681,7 @@
   "devDependencies": {
     "@types/node": "^20.14.0",
     "@types/vscode": "^1.90.0",
+    "esbuild": "^0.25.12",
     "typescript": "^5.5.0"
   },
   "extensionDependencies": [

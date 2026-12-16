@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Jonas Kaninda
 // SPDX-License-Identifier: Apache-2.0
 
-import { promises as fs, readFileSync } from 'fs'
 import * as vscode from 'vscode'
 import { Flavour, schemaFlavour } from './manifest'
 
@@ -21,8 +20,11 @@ interface YamlApi {
   ): boolean
 }
 
+// Reads the start of a file that is not open; the web build has no synchronous file access, so it passes none.
+export type ReadHead = (uri: vscode.Uri) => string | undefined
+
 // The YAML extension asks per document, so content detection covers manifests at any path.
-export async function registerSchemas(ctx: vscode.ExtensionContext): Promise<void> {
+export async function registerSchemas(ctx: vscode.ExtensionContext, readHead?: ReadHead): Promise<void> {
   const ext = vscode.extensions.getExtension<YamlApi>('redhat.vscode-yaml')
   if (!ext) {
     return
@@ -35,7 +37,7 @@ export async function registerSchemas(ctx: vscode.ExtensionContext): Promise<voi
   api.registerContributor(
     SCHEME,
     (resource) => {
-      const flavour = flavourFor(resource)
+      const flavour = flavourFor(resource, readHead)
       return flavour ? `${SCHEME}://schemas/${FILES[flavour]}` : undefined
     },
     (uri) => {
@@ -45,7 +47,9 @@ export async function registerSchemas(ctx: vscode.ExtensionContext): Promise<voi
       }
       let content = contents.get(file)
       if (!content) {
-        content = fs.readFile(ctx.asAbsolutePath(`schemas/${file}`), 'utf8').then(withoutRootDescription)
+        content = Promise.resolve(vscode.workspace.fs.readFile(vscode.Uri.joinPath(ctx.extensionUri, 'schemas', file))).then((b) =>
+          withoutRootDescription(new TextDecoder().decode(b)),
+        )
         contents.set(file, content)
       }
       return content
@@ -60,20 +64,9 @@ export function withoutRootDescription(json: string): string {
   return JSON.stringify(schema)
 }
 
-function flavourFor(resource: string): Flavour | undefined {
+function flavourFor(resource: string, readHead?: ReadHead): Flavour | undefined {
   const uri = vscode.Uri.parse(resource)
   const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString())
   const globs = vscode.workspace.getConfiguration('miabi').get<string[]>('manifestGlobs') ?? []
-  return schemaFlavour(doc ? doc.getText() : headOnDisk(uri), uri.path, globs)
-}
-
-function headOnDisk(uri: vscode.Uri): string | undefined {
-  if (uri.scheme !== 'file') {
-    return undefined
-  }
-  try {
-    return readFileSync(uri.fsPath, 'utf8').slice(0, 4096)
-  } catch {
-    return undefined
-  }
+  return schemaFlavour(doc ? doc.getText() : readHead?.(uri), uri.path, globs)
 }

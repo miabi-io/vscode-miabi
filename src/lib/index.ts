@@ -31,7 +31,7 @@ export class ManifestIndex implements vscode.Disposable {
       watcher.onDidChange((u) => this.queue(u)),
       watcher.onDidDelete((u) => this.drop(u)),
       vscode.workspace.onDidChangeTextDocument((e) => {
-        if (e.document.languageId === 'yaml' && e.document.uri.scheme === 'file') {
+        if (e.document.languageId === 'yaml' && inWorkspace(e.document.uri)) {
           this.queue(e.document.uri, e.document.getText())
         }
       }),
@@ -120,6 +120,11 @@ export class ManifestIndex implements vscode.Disposable {
     this.subs.forEach((s) => s.dispose())
     this.emitter.dispose()
   }
+}
+
+// Live exports, diffs and untitled buffers are not manifest files, on disk or on a virtual file system.
+export function inWorkspace(uri: vscode.Uri): boolean {
+  return uri.scheme === 'file' || !!vscode.workspace.getWorkspaceFolder(uri)
 }
 
 const EXCLUDED = /\/(node_modules|\.git|\.history|dist|out|vendor)\//

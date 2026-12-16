@@ -1,25 +1,24 @@
 // SPDX-FileCopyrightText: 2026 Jonas Kaninda
 // SPDX-License-Identifier: Apache-2.0
 
-import * as fs from 'fs'
-import * as path from 'path'
 import * as vscode from 'vscode'
 import { atLineStart, parseSnippets, previewOf, Snippet } from './lib/snippets'
 
 // A contributed snippet is labelled with its prefix; a provider can label it with its name instead.
 export class Snippets implements vscode.CompletionItemProvider {
-  private readonly snippets: Snippet[]
+  private snippets: Promise<Snippet[]> | undefined
 
-  constructor(extensionPath: string) {
-    this.snippets = parseSnippets(fs.readFileSync(path.join(extensionPath, 'snippets', 'miabi.json'), 'utf8'))
-  }
+  constructor(private readonly extensionUri: vscode.Uri) {}
 
-  provideCompletionItems(doc: vscode.TextDocument, pos: vscode.Position): vscode.CompletionItem[] {
+  async provideCompletionItems(doc: vscode.TextDocument, pos: vscode.Position): Promise<vscode.CompletionItem[]> {
     const range = doc.getWordRangeAtPosition(pos, /[\w-]+/) ?? new vscode.Range(pos, pos)
     if (!atLineStart(doc.lineAt(pos.line).text.slice(0, range.start.character))) {
       return []
     }
-    return this.snippets.map((s, i) => {
+    this.snippets ??= Promise.resolve(vscode.workspace.fs.readFile(vscode.Uri.joinPath(this.extensionUri, 'snippets', 'miabi.json'))).then(
+      (b) => parseSnippets(new TextDecoder().decode(b)),
+    )
+    return (await this.snippets).map((s, i) => {
       const item = new vscode.CompletionItem(s.label, vscode.CompletionItemKind.Snippet)
       item.insertText = new vscode.SnippetString(s.body)
       item.filterText = [s.label, ...s.prefixes].join(' ')

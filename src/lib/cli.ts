@@ -5,21 +5,13 @@ import { spawn } from 'child_process'
 import * as os from 'os'
 import * as path from 'path'
 import * as vscode from 'vscode'
+import { CliMissingError, Run, Runner, cleanError } from './run'
 
-export interface Run {
-  code: number
-  stdout: string
-  stderr: string
-}
-
-export class CliMissingError extends Error {
-  constructor(readonly binary: string) {
-    super(`${binary} not found on PATH`)
-  }
-}
+export { CliMissingError, cleanError }
+export type { Run }
 
 // The CLI owns authentication and contexts, so the extension never stores a token.
-export class Cli {
+export class Cli implements Runner {
   private cachedVersion: string | undefined
 
   get binary(): string {
@@ -98,11 +90,6 @@ export class Cli {
 // Mirrors the CLI's config.Path, so the extension can notice a switch made in a terminal.
 export function cliConfigPath(): string {
   return process.env.MIABI_CONFIG || path.join(os.homedir(), '.miabi', 'config.yaml')
-}
-
-export function cleanError(res: Run): string {
-  const msg = (res.stderr || res.stdout).trim()
-  return msg || `miabi exited with code ${res.code}`
 }
 
 // Manifest editing works without the CLI, so a missing binary is a prompt, not an activation failure.

@@ -162,6 +162,27 @@ as `miabiapplication`.
 - The [YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml), installed
   automatically. It does the schema work.
 
+## VS Code for the Web
+
+The extension also runs in a browser, on [vscode.dev](https://vscode.dev) and
+[github.dev](https://github.dev). There is no CLI to run in a browser, so it offers only what works
+from the files alone:
+
+| | Desktop and remote | Browser only |
+|---|---|---|
+| Completion, validation and hovers | Yes | Yes |
+| Snippets | Yes | Yes |
+| Names from this folder's manifests, go to definition | Yes | Yes |
+| **Manifests** view | Yes | Yes |
+| Resource graph of a file or folder | Yes | Yes, without live status |
+| Names and warnings from the live workspace | Yes | No |
+| Live state, plans, apply, deploy, logs | Yes | No |
+| Live manifests, GitOps project graph | Yes | No |
+| **Workspace** and **Contexts** views, status bar | Yes | No |
+
+A browser connected to a remote machine, such as a GitHub Codespace, runs the full extension on that
+machine, so the CLI-based features work there when the CLI is installed.
+
 ## Which files it recognises
 
 Any YAML file that declares `apiVersion: miabi.io/v1` near the top, wherever it lives: GitOps sources can
@@ -212,13 +233,15 @@ that declares another one, such as a Kubernetes manifest, is never treated as Mi
 The schemas are generated in the Miabi repository and copied here. A test there fails when a committed
 schema is stale, so a new field cannot ship without its completion.
 
-To record the README images, follow [demo/RECORDING.md](demo/RECORDING.md).
-
 ```sh
 npm run sync-schema      # runs `make schema` in ../miabi
 npm test
 npm run package          # compiles first, via vscode:prepublish
 ```
+
+`npm run compile` builds the desktop extension into `out/` and the web extension into `dist/web/`.
+The web entry, `src/web.ts`, must not import Node modules: the bundle step fails if it does. To try
+it in a browser, run `npx @vscode/test-web --extensionDevelopmentPath=. <folder>`.
 
 ## License
 
