@@ -1,12 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Jonas Kaninda
 // SPDX-License-Identifier: Apache-2.0
 
-import * as path from 'path'
 import * as vscode from 'vscode'
-import { openInConsole } from './commands/resources'
-import { Hub } from './hub'
-import { cleanError } from './lib/cli'
-import { liveKindOf } from './lib/live'
+import { ManifestIndex, inWorkspace } from './lib/index'
+import { LiveIndex, MiabiState, consoleUrl, liveKindOf } from './lib/live'
 import {
   Graph,
   GraphNode,
@@ -20,6 +17,16 @@ import {
   withTopology,
 } from './lib/graph'
 import { isManifest } from './lib/manifest'
+import { Runner, cleanError } from './lib/run'
+
+// The web build passes a runner without a CLI and sets web, so the graph shows the manifests alone.
+export interface GraphHub {
+  cli: Runner
+  index: ManifestIndex
+  live: LiveIndex
+  state: MiabiState
+  web?: boolean
+}
 
 export type Scope = 'file' | 'folder'
 
@@ -48,7 +55,7 @@ export class GraphPanel implements vscode.Disposable {
   private files: string[] = []
   private stateSeen = ''
 
-  static show(hub: Hub, extensionUri: vscode.Uri, target: Target): void {
+  static show(hub: GraphHub, extensionUri: vscode.Uri, target: Target): void {
     if (GraphPanel.current) {
       GraphPanel.current.retarget(target)
       GraphPanel.current.panel.reveal(vscode.ViewColumn.Beside, true)
@@ -58,7 +65,7 @@ export class GraphPanel implements vscode.Disposable {
   }
 
   private constructor(
-    private readonly hub: Hub,
+    private readonly hub: GraphHub,
     private readonly extensionUri: vscode.Uri,
     target: Target,
   ) {
@@ -119,16 +126,12 @@ export class GraphPanel implements vscode.Disposable {
     this.pending = setTimeout(fn, 300)
   }
 
-  private folderOf(uri: vscode.Uri): string {
-    return path.dirname(uri.fsPath) + path.sep
-  }
-
   private inScope(uri: vscode.Uri): boolean {
     const t = this.target
-    if (t.mode !== 'manifest' || uri.scheme !== 'file') {
+    if (t.mode !== 'manifest' || uri.scheme !== t.uri.scheme) {
       return false
     }
-    return t.scope === 'file' ? uri.fsPath === t.uri.fsPath : uri.fsPath.startsWith(this.folderOf(t.uri))
+    return t.scope === 'file' ? uri.toString() === t.uri.toString() : uri.toString().startsWith(folderPrefix(t.uri))
   }
 
   private async sources(): Promise<{ file: string; text: string }[]> {
@@ -143,7 +146,7 @@ export class GraphPanel implements vscode.Disposable {
         .all()
         .filter((f) => f.flavour === 'manifest' && this.inScope(f.uri))
         .map((f) => f.uri)
-      if (!uris.some((u) => u.fsPath === t.uri.fsPath)) {
+      if (!uris.some((u) => u.toString() === t.uri.toString())) {
         uris.unshift(t.uri)
       }
     }
@@ -151,7 +154,7 @@ export class GraphPanel implements vscode.Disposable {
     for (const uri of uris) {
       const open = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString())
       try {
-        out.push({ file: uri.fsPath, text: open?.getText() ?? new TextDecoder().decode(await vscode.workspace.fs.readFile(uri)) })
+        out.push({ file: uri.toString(), text: open?.getText() ?? new TextDecoder().decode(await vscode.workspace.fs.readFile(uri)) })
       } catch {
         continue
       }
@@ -192,7 +195,9 @@ export class GraphPanel implements vscode.Disposable {
   private async refreshLive(): Promise<void> {
     const token = ++this.liveToken
     const s = this.hub.state
-    if (!s.cliVersion) {
+    if (this.hub.web) {
+      this.live = { state: 'off', message: 'Live status needs the miabi CLI, in desktop VS Code or a remote workspace.' }
+    } else if (!s.cliVersion) {
       this.live = { state: 'off', message: 'Install the miabi CLI for live status.' }
     } else if (!s.current || s.reach === 'signed-out') {
       this.live = { state: 'off', message: 'Sign in to Miabi for live status.' }
@@ -212,7 +217,7 @@ export class GraphPanel implements vscode.Disposable {
     }
     this.live = { state: 'loading' }
     this.post()
-    const res = await this.topology(t.mode === 'gitops' ? ['gitops', 'topology', String(t.id)] : ['topology', ...this.files.flatMap((f) => ['-f', f])])
+    const res = await this.topology(t.mode === 'gitops' ? ['gitops', 'topology', String(t.id)] : ['topology', ...this.files.flatMap((f) => ['-f', diskPath(f)])])
     if (token !== this.liveToken) {
       return
     }
@@ -220,7 +225,7 @@ export class GraphPanel implements vscode.Disposable {
       this.live = { state: 'ok', topo: res.topo, stale: vscode.workspace.textDocuments.some((d) => d.isDirty && this.inScope(d.uri)) }
     } else if (t.mode === 'manifest' && this.files.length > 1 && /invalid manifest/i.test(res.message)) {
       // One broken file would blank the whole folder, so each file is asked on its own and the broken ones are named.
-      const parts = await Promise.all(this.files.map(async (f) => ({ f, res: await this.topology(['topology', '-f', f]) })))
+      const parts = await Promise.all(this.files.map(async (f) => ({ f, res: await this.topology(['topology', '-f', diskPath(f)]) })))
       if (token !== this.liveToken) {
         return
       }
@@ -231,7 +236,7 @@ export class GraphPanel implements vscode.Disposable {
           merged.nodes!.push(...(r.topo.nodes ?? []))
           merged.edges!.push(...(r.topo.edges ?? []))
         } else {
-          broken.push(`${path.basename(f)}: ${r.message}`)
+          broken.push(`${baseName(vscode.Uri.parse(f))}: ${r.message}`)
         }
       }
       merged.error = broken.join(' · ')
@@ -244,7 +249,7 @@ export class GraphPanel implements vscode.Disposable {
 
   private async topology(args: string[]): Promise<{ topo: Topology } | { message: string }> {
     const t = this.target
-    const res = await this.hub.cli.run([...args, '--output', 'json'], { cwd: t.mode === 'manifest' ? path.dirname(t.uri.fsPath) : undefined })
+    const res = await this.hub.cli.run([...args, '--output', 'json'], { cwd: t.mode === 'manifest' ? parentOf(t.uri).fsPath : undefined })
     if (res.code !== 0) {
       const msg = cleanError(res)
         .split('\n')[0]
@@ -270,7 +275,7 @@ export class GraphPanel implements vscode.Disposable {
     if (!this.inScope(doc.uri) || !isManifest(doc)) {
       return
     }
-    const key = nodeAtLine(this.graph, doc.uri.fsPath, editor.selection.active.line, doc.getText())
+    const key = nodeAtLine(this.graph, doc.uri.toString(), editor.selection.active.line, doc.getText())
     if (key) {
       void this.panel.webview.postMessage({ type: 'select', key })
     }
@@ -281,7 +286,7 @@ export class GraphPanel implements vscode.Disposable {
     if (n.file !== undefined) {
       out.push('open')
     }
-    if (n.kind === 'Application' && n.file !== undefined) {
+    if (n.kind === 'Application' && n.file !== undefined && !this.hub.web) {
       out.push('deploy')
       if (n.status && n.status !== 'missing') {
         out.push('compare')
@@ -305,16 +310,19 @@ export class GraphPanel implements vscode.Disposable {
       return `GitOps project ${t.name}`
     }
     if (t.scope === 'file') {
-      return path.basename(t.uri.fsPath)
+      return baseName(t.uri)
     }
-    const dir = path.dirname(t.uri.fsPath)
-    const rel = vscode.workspace.asRelativePath(dir, false)
-    return `${rel === dir ? path.basename(dir) : rel}/`
+    const dir = parentOf(t.uri)
+    const folder = vscode.workspace.getWorkspaceFolder(dir)
+    if (folder && withSlash(folder.uri.toString()) === folderPrefix(t.uri)) {
+      return `${folder.name}/`
+    }
+    return `${(folder && vscode.workspace.asRelativePath(dir, false)) || baseName(dir)}/`
   }
 
   private post(): void {
     const t = this.target
-    this.panel.title = t.mode === 'gitops' ? `Graph: ${t.name}` : `Graph: ${path.basename(t.uri.fsPath)}`
+    this.panel.title = t.mode === 'gitops' ? `Graph: ${t.name}` : `Graph: ${baseName(t.uri)}`
     const nodes: Outgoing[] = this.graph.nodes.map((n) => ({ ...n, actions: this.actionsOf(n) }))
     const live =
       this.live.state === 'ok'
@@ -364,7 +372,7 @@ export class GraphPanel implements vscode.Disposable {
   }
 
   private async reveal(n: GraphNode, preserveFocus: boolean): Promise<void> {
-    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(n.file!))
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.parse(n.file!))
     const visible = vscode.window.visibleTextEditors.find((e) => e.document === doc)
     const pos = new vscode.Position(n.line ?? 0, 0)
     const editor = await vscode.window.showTextDocument(doc, {
@@ -379,7 +387,7 @@ export class GraphPanel implements vscode.Disposable {
     if (!n) {
       return
     }
-    const file = n.file !== undefined ? vscode.Uri.file(n.file) : undefined
+    const file = n.file !== undefined ? vscode.Uri.parse(n.file) : undefined
     switch (action) {
       case 'open':
         await this.reveal(n, false)
@@ -396,9 +404,13 @@ export class GraphPanel implements vscode.Disposable {
           await vscode.env.openExternal(vscode.Uri.parse(n.url))
         }
         return
-      case 'console':
-        await openInConsole(this.hub, consolePath(n.kind, n.liveId) ?? '')
+      case 'console': {
+        const url = consoleUrl(this.hub.state, consolePath(n.kind, n.liveId) ?? '')
+        if (url) {
+          await vscode.env.openExternal(url)
+        }
         return
+      }
       case 'find': {
         const found = await this.hub.index.find(n.kind, n.name)
         if (!found.length) {
@@ -439,10 +451,10 @@ export class GraphPanel implements vscode.Disposable {
   }
 }
 
-export async function showGraph(hub: Hub, extensionUri: vscode.Uri, uri?: vscode.Uri): Promise<void> {
+export async function showGraph(hub: GraphHub, extensionUri: vscode.Uri, uri?: vscode.Uri): Promise<void> {
   const target = uri ?? vscode.window.activeTextEditor?.document.uri
   const doc = target ? await vscode.workspace.openTextDocument(target) : undefined
-  if (!doc || doc.uri.scheme !== 'file' || !isManifest(doc)) {
+  if (!doc || !inWorkspace(doc.uri) || !isManifest(doc)) {
     void vscode.window.showWarningMessage('Open a miabi.io/v1 manifest to see its resource graph.')
     return
   }
@@ -454,7 +466,7 @@ interface GitSourceItem {
   name: string
 }
 
-export async function showGitOpsGraph(hub: Hub, extensionUri: vscode.Uri, arg?: unknown): Promise<void> {
+export async function showGitOpsGraph(hub: GraphHub, extensionUri: vscode.Uri, arg?: unknown): Promise<void> {
   // The tree passes its item from a click and its node from the context menu.
   let src = ((arg as { data?: GitSourceItem } | undefined)?.data ?? arg) as GitSourceItem | undefined
   if (!src?.id) {
@@ -474,4 +486,26 @@ export async function showGitOpsGraph(hub: Hub, extensionUri: vscode.Uri, arg?: 
   if (src) {
     GraphPanel.show(hub, extensionUri, { mode: 'gitops', id: src.id, name: src.name })
   }
+}
+
+// Files are keyed by URI, so the graph works on remote and virtual file systems; the CLI still needs a disk path.
+function diskPath(key: string): string {
+  return vscode.Uri.parse(key).fsPath
+}
+
+function parentOf(uri: vscode.Uri): vscode.Uri {
+  return vscode.Uri.joinPath(uri, '..')
+}
+
+function folderPrefix(uri: vscode.Uri): string {
+  return withSlash(parentOf(uri).toString())
+}
+
+// A workspace root can have the path "/", which already ends in the separator.
+function withSlash(uri: string): string {
+  return uri.endsWith('/') ? uri : `${uri}/`
+}
+
+function baseName(uri: vscode.Uri): string {
+  return uri.path.split('/').filter(Boolean).pop() ?? uri.path
 }

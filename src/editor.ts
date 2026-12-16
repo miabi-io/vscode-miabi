@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import * as vscode from 'vscode'
-import { LIVE_SCHEME } from './commands/liveManifest'
 import { fieldLine, lensTitle, PlanStore } from './lib/plan'
 import { ManifestIndex } from './lib/index'
-import { LiveIndex, MiabiState, liveKindOf } from './lib/live'
+import { LIVE_SCHEME, LiveIndex, MiabiState, liveKindOf } from './lib/live'
 import { appsIn, flavourOf, referenceAt, referenceBeingTyped, referencesIn, resources } from './lib/manifest'
 
 // Only kinds the CLI can list are checked: a missing Middleware or Registry cannot be told apart from an unlisted one.

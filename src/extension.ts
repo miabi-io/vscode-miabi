@@ -5,7 +5,7 @@ import * as path from 'path'
 import * as vscode from 'vscode'
 import { apply, channel, previewPlan, remove } from './commands/apply'
 import { deploy, logs, rollback, status } from './commands/app'
-import { compareWithLive, LIVE_SCHEME, LiveManifests, saveManifest, viewManifest } from './commands/liveManifest'
+import { compareWithLive, LiveManifests, saveManifest, viewManifest } from './commands/liveManifest'
 import {
   copyDbCredentials,
   copyName,
@@ -23,18 +23,17 @@ import {
   signIn,
   switchContext,
 } from './commands/resources'
-import { Completion, Definition, Lenses, ReferenceCheck } from './editor'
+import { registerEditing } from './editing'
+import { Lenses } from './editor'
 import { showGitOpsGraph, showGraph } from './graphPanel'
 import { Hub } from './hub'
 import { Cli, cleanError, cliConfigPath, requireCli } from './lib/cli'
+import { headOnDisk } from './lib/disk'
 import { ManifestIndex } from './lib/index'
-import { LiveIndex, MiabiState } from './lib/live'
-import { isManifest } from './lib/manifest'
+import { LIVE_SCHEME, LiveIndex, MiabiState } from './lib/live'
 import { PlanStore } from './lib/plan'
-import { registerSchemas } from './lib/schema'
-import { Snippets } from './snippets'
 import { StatusBar } from './statusBar'
-import { ContextsTree, ManifestsTree } from './views/side'
+import { ContextsTree } from './views/side'
 import { WorkspaceTree } from './views/workspace'
 
 export function activate(ctx: vscode.ExtensionContext): unknown {
@@ -66,14 +65,12 @@ export function activate(ctx: vscode.ExtensionContext): unknown {
   const workspaceTree = new WorkspaceTree(state, live, index)
   const workspaceView = vscode.window.createTreeView('miabi.workspace', { treeDataProvider: workspaceTree, showCollapseAll: true })
   const contextsTree = new ContextsTree(state)
-  const manifestsTree = new ManifestsTree(index)
+  const manifestsTree = registerEditing(ctx, { index, live, state, readHead: headOnDisk })
   ctx.subscriptions.push(
     workspaceTree,
     workspaceView,
     contextsTree,
-    manifestsTree,
     vscode.window.registerTreeDataProvider('miabi.contexts', contextsTree),
-    vscode.window.registerTreeDataProvider('miabi.manifests', manifestsTree),
     state.onDidChange(() => {
       workspaceView.description = state.current?.workspace
       void vscode.commands.executeCommand('setContext', 'miabi.signedIn', !!state.current && state.reach !== 'signed-out')
@@ -82,21 +79,6 @@ export function activate(ctx: vscode.ExtensionContext): unknown {
 
   const liveManifests = new LiveManifests()
   ctx.subscriptions.push(liveManifests, vscode.workspace.registerTextDocumentContentProvider(LIVE_SCHEME, liveManifests))
-
-  const markManifest = (editor: vscode.TextEditor | undefined): void => {
-    const doc = editor?.document
-    void vscode.commands.executeCommand('setContext', 'miabi.isManifest', !!doc && doc.uri.scheme === 'file' && isManifest(doc))
-    void vscode.commands.executeCommand('setContext', 'miabi.isLiveManifest', doc?.uri.scheme === LIVE_SCHEME)
-  }
-  markManifest(vscode.window.activeTextEditor)
-  ctx.subscriptions.push(
-    vscode.window.onDidChangeActiveTextEditor(markManifest),
-    vscode.workspace.onDidSaveTextDocument((doc) => {
-      if (doc === vscode.window.activeTextEditor?.document) {
-        markManifest(vscode.window.activeTextEditor)
-      }
-    }),
-  )
 
   const fileArg = (arg: unknown): vscode.Uri | undefined => {
     if (arg instanceof vscode.Uri) {
@@ -150,15 +132,10 @@ export function activate(ctx: vscode.ExtensionContext): unknown {
     ctx.subscriptions.push(vscode.commands.registerCommand(id, fn))
   }
 
-  const yaml = { language: 'yaml' }
   const lenses = new Lenses(live, state, hub.plans)
   ctx.subscriptions.push(
     lenses,
-    vscode.languages.registerCodeLensProvider(yaml, lenses),
-    vscode.languages.registerCompletionItemProvider(yaml, new Completion(index, live, state), ':', ' ', '.'),
-    vscode.languages.registerCompletionItemProvider(yaml, new Snippets(ctx.extensionPath)),
-    vscode.languages.registerDefinitionProvider(yaml, new Definition(index)),
-    new ReferenceCheck(index, live, state),
+    vscode.languages.registerCodeLensProvider({ language: 'yaml' }, lenses),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('miabi.cliPath')) {
         void refresh()
@@ -167,7 +144,6 @@ export function activate(ctx: vscode.ExtensionContext): unknown {
     vscode.workspace.onDidGrantWorkspaceTrust(() => void refresh()),
   )
 
-  void registerSchemas(ctx).catch((err: Error) => console.error(`miabi: schema registration failed: ${err.message}`))
   void state.refresh()
   // Trees and the status bar are not readable through the VS Code API, so integration tests get them here.
   return process.env.MIABI_VSCODE_TEST ? { hub, statusBar, workspaceTree, contextsTree, manifestsTree } : undefined

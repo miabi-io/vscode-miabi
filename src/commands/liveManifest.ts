@@ -5,11 +5,10 @@ import * as path from 'path'
 import * as vscode from 'vscode'
 import { Hub } from '../hub'
 import { cleanError, requireCli } from '../lib/cli'
+import { LIVE_SCHEME } from '../lib/live'
 import { documentsMatching } from '../lib/manifest'
 import { pickApp } from './app'
 import { nameOf } from './resources'
-
-export const LIVE_SCHEME = 'miabi-live'
 
 export class LiveManifests implements vscode.TextDocumentContentProvider, vscode.Disposable {
   private readonly docs = new Map<string, string>()
