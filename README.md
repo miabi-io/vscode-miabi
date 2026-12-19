@@ -6,6 +6,8 @@ workspace, and plan, apply and deploy without leaving the editor.
 Miabi parses manifests **strictly**: an unknown key is an error, not a silently ignored typo. Without an
 editor that knows the schema, you only find out when you apply. This extension catches it as you type.
 
+Full guide: [VS Code extension](https://docs.miabi.io/docs/cicd/vscode) in the Miabi docs.
+
 ![Writing a manifest from a snippet, deploying a change from the editor, and opening a GitOps project's resource graph](media/screenshots/hero.gif)
 
 ## Quick start
