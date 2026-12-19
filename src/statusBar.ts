@@ -102,7 +102,7 @@ export class StatusBar implements vscode.Disposable {
       row('Server', cur.server)
       row('User', cur.user)
       row('Workspace', cur.workspace ?? '(none selected)')
-      row('Pinned app', cur.app)
+      row('Default app', cur.app)
     }
     row('CLI', s.cliVersion)
     const state = {
@@ -117,7 +117,7 @@ export class StatusBar implements vscode.Disposable {
       ? [
           '[$(arrow-swap) Workspace](command:miabi.switchWorkspace)',
           '[$(server) Context](command:miabi.switchContext)',
-          '[$(pin) Pin app](command:miabi.pinApp)',
+          '[$(target) Default app](command:miabi.pinApp)',
           '[$(link-external) Console](command:miabi.openConsole)',
           '[$(refresh) Refresh](command:miabi.refresh)',
         ]

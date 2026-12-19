@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.6
+
+- Pin and unpin apps, databases, volumes and stacks from the Workspace view. Pinned resources lead
+  their group and gather in a Pinned group at the top, shared with the web console and `miabi pin`.
+- When the server refuses an action for a missing token or API key scope, the error names the scope
+  and offers to sign in again or open API keys in the console.
+- **Pin an app** is now **Set the default app**, so it no longer clashes with pins.
+- Docs links point at the new docs URLs, without `/docs`.
+
 ## 0.1.5
 
 - Runs in VS Code for the Web (vscode.dev, github.dev): completion, validation, snippets, go to

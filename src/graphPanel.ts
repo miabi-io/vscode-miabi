@@ -4,6 +4,7 @@
 import * as vscode from 'vscode'
 import { ManifestIndex, inWorkspace } from './lib/index'
 import { LiveIndex, MiabiState, consoleUrl, liveKindOf } from './lib/live'
+import { showCliError } from './lib/errors'
 import {
   Graph,
   GraphNode,
@@ -474,7 +475,7 @@ export async function showGitOpsGraph(hub: GraphHub, extensionUri: vscode.Uri, a
     try {
       list = await hub.cli.json<GitSourceItem[]>(['gitops', 'ls'])
     } catch (err) {
-      void vscode.window.showErrorMessage(`Miabi: ${(err as Error).message}`)
+      showCliError(hub.state, (err as Error).message)
       return
     }
     if (!list?.length) {

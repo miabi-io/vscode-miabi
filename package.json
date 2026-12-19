@@ -2,7 +2,7 @@
   "name": "miabi",
   "displayName": "Miabi",
   "description": "Write and validate Miabi manifests and pipelines, browse your workspace and deploy from VS Code.",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "publisher": "miabi-io",
   "license": "Apache-2.0",
   "engines": {
@@ -133,9 +133,21 @@
       },
       {
         "command": "miabi.pinApp",
-        "title": "Pin an app",
+        "title": "Set the default app",
+        "category": "Miabi",
+        "icon": "$(target)"
+      },
+      {
+        "command": "miabi.pin",
+        "title": "Pin",
         "category": "Miabi",
         "icon": "$(pin)"
+      },
+      {
+        "command": "miabi.unpin",
+        "title": "Unpin",
+        "category": "Miabi",
+        "icon": "$(pinned)"
       },
       {
         "command": "miabi.signIn",
@@ -300,88 +312,98 @@
       ],
       "view/item/context": [
         {
+          "command": "miabi.pin",
+          "when": "view == miabi.workspace && miabi.pinsSupported && viewItem =~ /\\.pinnable$/",
+          "group": "8_pin@0"
+        },
+        {
+          "command": "miabi.unpin",
+          "when": "view == miabi.workspace && miabi.pinsSupported && viewItem =~ /\\.pinned$/",
+          "group": "8_pin@0"
+        },
+        {
           "command": "miabi.showGitOpsGraph",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.gitops(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.gitops(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "inline"
         },
         {
           "command": "miabi.showGitOpsGraph",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.gitops(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.gitops(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "1_actions@0"
         },
         {
           "command": "miabi.deploy",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "inline"
         },
         {
           "command": "miabi.logs",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "inline"
         },
         {
           "command": "miabi.deploy",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "1_actions@0"
         },
         {
           "command": "miabi.rollback",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "1_actions@1"
         },
         {
           "command": "miabi.logs",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "1_actions@2"
         },
         {
           "command": "miabi.status",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "1_actions@3"
         },
         {
           "command": "miabi.dbLogs",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(db)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(db)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "inline"
         },
         {
           "command": "miabi.dbLogs",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(db)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(db)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "1_actions@1"
         },
         {
           "command": "miabi.copyDbCredentials",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(db)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(db)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "1_actions@2"
         },
         {
           "command": "miabi.openRoute",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(route)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(route)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "inline"
         },
         {
           "command": "miabi.openRoute",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(route)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(route)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "1_actions@1"
         },
         {
           "command": "miabi.revealSecret",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(secret)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(secret)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "1_actions@1"
         },
         {
           "command": "miabi.runPipeline",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(pipeline)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(pipeline)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "inline"
         },
         {
           "command": "miabi.runPipeline",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(pipeline)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(pipeline)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "1_actions@1"
         },
         {
           "command": "miabi.openInConsole",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app|db|volume|route|domain|job|cronjob|config|secret|stack|pipeline|repo|gitops)(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app|db|volume|route|domain|job|cronjob|config|secret|stack|pipeline|repo|gitops)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "2_open@1"
         },
         {
@@ -391,12 +413,12 @@
         },
         {
           "command": "miabi.viewManifest",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.app(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.app(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "inline"
         },
         {
           "command": "miabi.viewManifest",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.app(\\.declared)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.app(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "2_open@3"
         },
         {
@@ -441,6 +463,14 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "miabi.pin",
+          "when": "false"
+        },
+        {
+          "command": "miabi.unpin",
+          "when": "false"
+        },
         {
           "command": "miabi.previewPlan",
           "when": "miabi.isManifest && !miabi.web"

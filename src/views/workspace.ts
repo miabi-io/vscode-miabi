@@ -4,6 +4,7 @@
 import * as vscode from 'vscode'
 import { ManifestIndex } from '../lib/index'
 import { LiveIndex, LiveResult, MiabiState } from '../lib/live'
+import { missingScope } from '../lib/run'
 
 type Item = any
 
@@ -29,7 +30,16 @@ interface Group {
 interface Build {
   view: WorkspaceTree
   declared: Set<string>
+  pinned: Set<string>
 }
+
+export interface Pin {
+  kind: string
+  name: string
+}
+
+// Server pin kinds, keyed by the tree's group kind; only these can be pinned.
+export const PIN_KINDS: Record<string, string> = { app: 'application', db: 'database', volume: 'volume', stack: 'stack' }
 
 export function age(iso: string | undefined): string {
   if (!iso) {
@@ -127,15 +137,16 @@ function resource(
   children?: () => Promise<Node[]>,
 ): Node {
   const declared = ctx.declared.has(data.name)
+  const pinned = ctx.pinned.has(data.name)
   const item = new vscode.TreeItem(
     label,
     children ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None,
   )
   Object.assign(item, opts)
-  if (declared) {
-    item.description = [opts.description, 'manifest'].filter(Boolean).join(' · ')
+  if (declared || pinned) {
+    item.description = [opts.description, declared ? 'manifest' : '', pinned ? 'pinned' : ''].filter(Boolean).join(' · ')
   }
-  item.contextValue = `miabi.${kind}${declared ? '.declared' : ''}`
+  item.contextValue = `miabi.${kind}${declared ? '.declared' : ''}${pinned ? '.pinned' : kind in PIN_KINDS ? '.pinnable' : ''}`
   return new Node(item, children, kind, data)
 }
 
@@ -472,7 +483,58 @@ export class WorkspaceTree implements vscode.TreeDataProvider<Node>, vscode.Disp
     if (!s.current.workspace) {
       return [message('Select a workspace…', 'arrow-swap', { title: 'Switch', command: 'miabi.switchWorkspace' })]
     }
-    return GROUPS.map((g) => this.groupNode(g))
+    const pins = await this.pins()
+    const groups = GROUPS.map((g) => this.groupNode(g))
+    return pins.length ? [this.pinnedNode(pins), ...groups] : groups
+  }
+
+  // An older CLI or server has no pins; the view then simply has no Pinned group.
+  async pins(): Promise<Pin[]> {
+    const res = await this.live.query<Pin>(['pin', 'ls'])
+    const supported = res.ok || !res.unsupported
+    void vscode.commands.executeCommand('setContext', 'miabi.pinsSupported', supported)
+    return res.ok ? res.items : []
+  }
+
+  private async pinnedNames(kind: string): Promise<Set<string>> {
+    const server = PIN_KINDS[kind]
+    if (!server) {
+      return new Set()
+    }
+    return new Set((await this.pins()).filter((p) => p.kind === server).map((p) => p.name))
+  }
+
+  private pinnedNode(pins: Pin[]): Node {
+    const item = new vscode.TreeItem('Pinned', vscode.TreeItemCollapsibleState.Expanded)
+    item.id = `${this.state.key}|group|pinned`
+    item.iconPath = new vscode.ThemeIcon('pinned')
+    item.contextValue = 'miabi.group.pinned'
+    item.description = String(pins.length)
+    item.tooltip = 'Pinned by you in this workspace, here and in the web console'
+    return new Node(item, async () => {
+      const nodes: Node[] = []
+      for (const g of GROUPS) {
+        const names = pins.filter((p) => p.kind === PIN_KINDS[g.kind]).map((p) => p.name)
+        if (!names.length) {
+          continue
+        }
+        const res = await this.live.query<Item>(g.args)
+        if (!res.ok) {
+          continue
+        }
+        const ctx: Build = {
+          view: this,
+          declared: g.manifestKind ? await this.manifests.declared(g.manifestKind) : new Set(),
+          pinned: new Set(names),
+        }
+        for (const i of res.items.filter((i) => names.includes(i.name))) {
+          const n = g.build(i, ctx)
+          n.item.id = `${this.state.key}|pinned|${g.kind}|${i.name}`
+          nodes.push(n)
+        }
+      }
+      return nodes
+    })
   }
 
   private groupNode(g: Group): Node {
@@ -490,6 +552,7 @@ export class WorkspaceTree implements vscode.TreeDataProvider<Node>, vscode.Disp
       const ctx: Build = {
         view: this,
         declared: g.manifestKind ? await this.manifests.declared(g.manifestKind) : new Set(),
+        pinned: await this.pinnedNames(g.kind),
       }
       if (this.counts.get(g.kind) !== res.items.length) {
         this.counts.set(g.kind, res.items.length)
@@ -497,7 +560,11 @@ export class WorkspaceTree implements vscode.TreeDataProvider<Node>, vscode.Disp
       }
       const nodes = res.items
         .slice()
-        .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+        .sort(
+          (a, b) =>
+            Number(ctx.pinned.has(b.name)) - Number(ctx.pinned.has(a.name)) ||
+            String(a.name).localeCompare(String(b.name)),
+        )
         .map((i) => g.build(i, ctx))
       const extra = g.extra?.(ctx) ?? []
       return nodes.length || extra.length ? [...nodes, ...extra] : [message(`No ${g.label.toLowerCase()}`, 'info')]
@@ -549,7 +616,7 @@ export class WorkspaceTree implements vscode.TreeDataProvider<Node>, vscode.Disp
   async routesOf(app: string): Promise<Node[]> {
     const res = await this.live.query<Item>(['routes', 'ls'])
     if (!res.ok) return [failure(res, 'routes')]
-    const ctx: Build = { view: this, declared: await this.manifests.declared('Route') }
+    const ctx: Build = { view: this, declared: await this.manifests.declared('Route'), pinned: new Set() }
     const mine = res.items.filter((r) => r.app_name === app)
     return mine.length ? mine.map((r) => routeNode(r, ctx)) : [message('No routes', 'info')]
   }
@@ -604,6 +671,10 @@ export class WorkspaceTree implements vscode.TreeDataProvider<Node>, vscode.Disp
 function failure(res: Extract<LiveResult<unknown>, { ok: false }>, what: string): Node {
   if (res.unsupported) {
     return message(`Update the miabi CLI to list ${what}`, 'cloud-download', undefined, res.message)
+  }
+  const scope = missingScope(res.message)
+  if (scope) {
+    return message(`This token lacks the "${scope}" scope`, 'key', { title: 'Fix', command: 'miabi.scopeHelp', arguments: [res.message] }, res.message)
   }
   return message(res.message.split('\n')[0], 'error', { title: 'Retry', command: 'miabi.refresh' }, res.message)
 }

@@ -5,8 +5,9 @@ import * as path from 'path'
 import * as vscode from 'vscode'
 import { Hub } from '../hub'
 import { cleanError, requireCli } from '../lib/cli'
+import { showCliError, showScopeError } from '../lib/errors'
 import { ContextView, consoleUrl } from '../lib/live'
-import { Node } from '../views/workspace'
+import { Node, PIN_KINDS } from '../views/workspace'
 import { channel } from './apply'
 import { followInTerminal } from './app'
 
@@ -115,7 +116,7 @@ export async function revealSecret(hub: Hub, arg: unknown): Promise<void> {
   }
   const res = await hub.cli.run(['secrets', 'reveal', name])
   if (res.code !== 0) {
-    void vscode.window.showErrorMessage(`Miabi: ${cleanError(res)}`)
+    showCliError(hub.state, cleanError(res))
     return
   }
   await copySensitive(`secret ${name}`, res.stdout.replace(/\r?\n$/, ''))
@@ -141,7 +142,7 @@ export async function copyDbCredentials(hub: Hub, arg: unknown): Promise<void> {
     }
     await copySensitive(`connection URI of ${name}`, info.uri)
   } catch (err) {
-    void vscode.window.showErrorMessage(`Miabi: ${(err as Error).message}`)
+    showCliError(hub.state, (err as Error).message)
   }
 }
 
@@ -187,7 +188,7 @@ export async function openConfigKey(hub: Hub, config: string, key: string, sensi
   }
   const res = await hub.cli.run(args)
   if (res.code !== 0) {
-    void vscode.window.showErrorMessage(`Miabi: ${cleanError(res)}`)
+    showCliError(hub.state, cleanError(res))
     return
   }
   const language = LANGUAGES[path.extname(key).toLowerCase()] ?? 'plaintext'
@@ -222,7 +223,7 @@ export async function runPipeline(hub: Hub, arg: unknown): Promise<void> {
   if (!name) {
     const res = await hub.live.list<{ name: string }>('Pipeline', 0)
     if (!res.ok) {
-      void vscode.window.showErrorMessage(`Miabi: ${res.message}`)
+      showCliError(hub.state, res.message)
       return
     }
     name = (await vscode.window.showQuickPick(res.items.map((p) => p.name), { title: 'Run which pipeline?' })) ?? ''
@@ -233,7 +234,11 @@ export async function runPipeline(hub: Hub, arg: unknown): Promise<void> {
   const out = channel()
   out.show(true)
   out.appendLine(`$ miabi pipeline run ${name}`)
-  const code = await hub.cli.stream(['pipeline', 'run', name], (c) => out.append(c))
+  let text = ''
+  const code = await hub.cli.stream(['pipeline', 'run', name], (c) => {
+    text += c
+    out.append(c)
+  })
   if (code === 0) {
     const runs = 'Runs'
     const choice = await vscode.window.showInformationMessage(`Miabi: pipeline ${name} started.`, runs)
@@ -242,7 +247,7 @@ export async function runPipeline(hub: Hub, arg: unknown): Promise<void> {
       const hit = res.ok ? res.items.find((p) => p.name === name) : undefined
       void openInConsole(hub, hit ? 'pipeline' : 'pipelines', hit)
     }
-  } else {
+  } else if (!showScopeError(hub.state, text)) {
     void vscode.window.showErrorMessage(`Miabi: starting pipeline ${name} failed — see the Miabi output.`)
   }
 }
@@ -268,7 +273,7 @@ export async function switchContext(hub: Hub, arg?: ContextView): Promise<void> 
   }
   const res = await hub.cli.run(['context', 'use', name])
   if (res.code !== 0) {
-    void vscode.window.showErrorMessage(`Miabi: ${cleanError(res)}`)
+    showCliError(hub.state, cleanError(res))
   }
   await hub.state.refresh()
 }
@@ -287,9 +292,24 @@ export async function deleteContext(hub: Hub, arg?: ContextView): Promise<void> 
   }
   const res = await hub.cli.run(['context', 'delete', arg.name])
   if (res.code !== 0) {
-    void vscode.window.showErrorMessage(`Miabi: ${cleanError(res)}`)
+    showCliError(hub.state, cleanError(res))
   }
   await hub.state.refresh()
+}
+
+export async function setPin(hub: Hub, node: Node | undefined, pin: boolean): Promise<void> {
+  const kind = node?.kind ? PIN_KINDS[node.kind] : undefined
+  const name = node?.data?.name as string | undefined
+  if (!kind || !name || !(await requireCli(hub.cli))) {
+    return
+  }
+  const res = await hub.cli.run([pin ? 'pin' : 'unpin', kind === 'application' ? 'app' : kind, name])
+  if (res.code !== 0) {
+    const text = cleanError(res)
+    showCliError(hub.state, /unknown command/i.test(text) ? 'update the miabi CLI to pin resources.' : text)
+    return
+  }
+  hub.live.invalidate()
 }
 
 export async function pinApp(hub: Hub): Promise<void> {
@@ -298,25 +318,25 @@ export async function pinApp(hub: Hub): Promise<void> {
   }
   const res = await hub.live.list<{ name: string; status?: string }>('Application', 0)
   if (!res.ok) {
-    void vscode.window.showErrorMessage(`Miabi: ${res.message}`)
+    showCliError(hub.state, res.message)
     return
   }
-  const unpin = '$(close) Unpin'
-  const pinned = hub.state.current?.app
+  const unpin = '$(close) Clear the default app'
+  const current = hub.state.current?.app
   const items = [
-    ...(pinned ? [{ label: unpin, description: `currently ${pinned}` }] : []),
-    ...res.items.map((a) => ({ label: a.name, description: a.name === pinned ? 'pinned' : a.status })),
+    ...(current ? [{ label: unpin, description: `currently ${current}` }] : []),
+    ...res.items.map((a) => ({ label: a.name, description: a.name === current ? 'default' : a.status })),
   ]
   const picked = await vscode.window.showQuickPick(items, {
-    title: 'Pin an app',
-    placeHolder: 'Commands that take an app use the pinned one by default, here and in the terminal',
+    title: 'Set the default app',
+    placeHolder: 'Commands that take an app use this one by default, here and in the terminal',
   })
   if (!picked) {
     return
   }
   const out = await hub.cli.run(picked.label === unpin ? ['use', '--clear'] : ['use', picked.label])
   if (out.code !== 0) {
-    void vscode.window.showErrorMessage(`Miabi: ${cleanError(out)}`)
+    showCliError(hub.state, cleanError(out))
   }
   await hub.state.refresh()
 }
@@ -372,7 +392,7 @@ export async function menu(hub: Hub): Promise<void> {
     entries.push(
       { label: '$(arrow-swap) Switch workspace…', description: s.current.workspace, run: () => vscode.commands.executeCommand('miabi.switchWorkspace') },
       { label: '$(server) Switch context…', description: s.current.name, run: () => switchContext(hub) },
-      { label: '$(pin) Pin an app…', description: s.current.app, run: () => pinApp(hub) },
+      { label: '$(target) Set the default app…', description: s.current.app, run: () => pinApp(hub) },
       { label: '$(link-external) Open console', run: () => openInConsole(hub, '') },
       { label: '$(list-tree) Show workspace', run: () => vscode.commands.executeCommand('miabi.workspace.focus') },
     )

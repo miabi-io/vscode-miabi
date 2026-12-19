@@ -18,6 +18,7 @@ import {
   openInConsole,
   openRoute,
   pinApp,
+  setPin,
   revealSecret,
   runPipeline,
   signIn,
@@ -28,6 +29,7 @@ import { Lenses } from './editor'
 import { showGitOpsGraph, showGraph } from './graphPanel'
 import { Hub } from './hub'
 import { Cli, cleanError, cliConfigPath, requireCli } from './lib/cli'
+import { showCliError, showScopeError } from './lib/errors'
 import { headOnDisk } from './lib/disk'
 import { ManifestIndex } from './lib/index'
 import { LIVE_SCHEME, LiveIndex, MiabiState } from './lib/live'
@@ -109,6 +111,9 @@ export function activate(ctx: vscode.ExtensionContext): unknown {
     'miabi.switchContext': (arg: never) => switchContext(hub, arg),
     'miabi.deleteContext': (arg: never) => deleteContext(hub, arg),
     'miabi.pinApp': () => pinApp(hub),
+    'miabi.pin': (node: never) => setPin(hub, node, true),
+    'miabi.unpin': (node: never) => setPin(hub, node, false),
+    'miabi.scopeHelp': (text: string) => showScopeError(state, text),
     'miabi.signIn': () => signIn(hub),
     'miabi.menu': () => menu(hub),
     'miabi.refresh': refresh,
@@ -177,7 +182,7 @@ async function switchWorkspace(hub: Hub): Promise<void> {
   try {
     list = await cli.json<Workspace[]>(['workspace', 'ls'])
   } catch (err) {
-    void vscode.window.showErrorMessage(`Miabi: ${(err as Error).message}`)
+    showCliError(hub.state, (err as Error).message)
     return
   }
   const current = hub.state.current?.workspace
@@ -191,7 +196,7 @@ async function switchWorkspace(hub: Hub): Promise<void> {
   // Shells out to the terminal's own command, so there is one "current workspace", not two that drift.
   const res = await cli.run(['workspace', 'switch', picked.label])
   if (res.code !== 0) {
-    void vscode.window.showErrorMessage(`Miabi: ${cleanError(res)}`)
+    showCliError(hub.state, cleanError(res))
     return
   }
   await hub.state.refresh()

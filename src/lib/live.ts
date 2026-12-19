@@ -158,8 +158,10 @@ export class LiveIndex implements vscode.Disposable {
       .json<T[] | null>(args)
       .then((items): LiveResult<T> => ({ ok: true, items: items ?? [] }))
       .catch((err: Error): LiveResult<T> => {
-        this.hasFailures = true
-        return { ok: false, unsupported: /unknown command/i.test(err.message), message: err.message }
+        const unsupported = /unknown command/i.test(err.message)
+        // A CLI that lacks a command keeps lacking it, so only real failures warrant a refetch on reconnect.
+        this.hasFailures ||= !unsupported
+        return { ok: false, unsupported, message: err.message }
       })
     this.cache.set(key, { at: Date.now(), value })
     return value

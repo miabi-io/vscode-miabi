@@ -32,7 +32,7 @@ export function activate(ctx: vscode.ExtensionContext): void {
       vscode.commands.registerCommand(command, async () => {
         const more = 'Learn more'
         if ((await vscode.window.showInformationMessage(DESKTOP_ONLY, more)) === more) {
-          void vscode.env.openExternal(vscode.Uri.parse('https://docs.miabi.io/docs/cicd/cli#install'))
+          void vscode.env.openExternal(vscode.Uri.parse('https://docs.miabi.io/cicd/cli#install'))
         }
       }),
     )
