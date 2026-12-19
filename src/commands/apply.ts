@@ -5,6 +5,7 @@ import * as path from 'path'
 import * as vscode from 'vscode'
 import { Hub } from '../hub'
 import { requireCli } from '../lib/cli'
+import { showScopeError } from '../lib/errors'
 import { isManifest } from '../lib/manifest'
 import { Plan, planSummary, renderPlan } from '../lib/plan'
 
@@ -61,7 +62,9 @@ export async function previewPlan(hub: Hub, uri?: vscode.Uri): Promise<void> {
         out.append(res.stderr || res.stdout)
         out.appendLine(`\nplan failed (exit ${res.code})`)
         hub.plans.clear(doc.uri)
-        void vscode.window.showErrorMessage('Miabi: the plan failed — see the Miabi output.')
+        if (!showScopeError(hub.state, res.stderr || res.stdout)) {
+          void vscode.window.showErrorMessage('Miabi: the plan failed — see the Miabi output.')
+        }
         return
       }
       let plan: Plan
@@ -105,7 +108,11 @@ export async function apply(hub: Hub, uri?: vscode.Uri): Promise<void> {
   await vscode.window.withProgress(
     { location: vscode.ProgressLocation.Notification, title: 'Miabi: applying…' },
     async () => {
-      const code = await cli.stream(['apply', '-f', file], (chunk) => out.append(chunk), {
+      let text = ''
+      const code = await cli.stream(['apply', '-f', file], (chunk) => {
+        text += chunk
+        out.append(chunk)
+      }, {
         cwd: path.dirname(file),
       })
       if (code === 0) {
@@ -114,7 +121,9 @@ export async function apply(hub: Hub, uri?: vscode.Uri): Promise<void> {
         void notify('Miabi: applied.', out)
       } else {
         out.appendLine(`\napply failed (exit ${code})`)
-        void vscode.window.showErrorMessage('Miabi: apply failed — see the Miabi output.')
+        if (!showScopeError(hub.state, text)) {
+          void vscode.window.showErrorMessage('Miabi: apply failed — see the Miabi output.')
+        }
       }
     },
   )
@@ -141,7 +150,11 @@ export async function remove(hub: Hub, uri?: vscode.Uri): Promise<void> {
   await vscode.window.withProgress(
     { location: vscode.ProgressLocation.Notification, title: 'Miabi: deleting…' },
     async () => {
-      const code = await cli.stream(['delete', '-f', file], (chunk) => out.append(chunk), {
+      let text = ''
+      const code = await cli.stream(['delete', '-f', file], (chunk) => {
+        text += chunk
+        out.append(chunk)
+      }, {
         cwd: path.dirname(file),
       })
       if (code === 0) {
@@ -150,7 +163,9 @@ export async function remove(hub: Hub, uri?: vscode.Uri): Promise<void> {
         void notify('Miabi: deleted.', out)
       } else {
         out.appendLine(`\ndelete failed (exit ${code})`)
-        void vscode.window.showErrorMessage('Miabi: delete failed — see the Miabi output.')
+        if (!showScopeError(hub.state, text)) {
+          void vscode.window.showErrorMessage('Miabi: delete failed — see the Miabi output.')
+        }
       }
     },
   )

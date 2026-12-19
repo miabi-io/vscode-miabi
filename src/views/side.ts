@@ -25,7 +25,7 @@ export class ContextsTree implements vscode.TreeDataProvider<ContextView>, vscod
     }
     item.description = [c.workspace, c.name === host ? '' : host].filter(Boolean).join(' · ')
     item.tooltip = new vscode.MarkdownString(
-      [`**${c.name}**`, `Server: ${c.server}`, c.user && `User: ${c.user}`, c.workspace && `Workspace: ${c.workspace}`, c.app && `Pinned app: ${c.app}`]
+      [`**${c.name}**`, `Server: ${c.server}`, c.user && `User: ${c.user}`, c.workspace && `Workspace: ${c.workspace}`, c.app && `Default app: ${c.app}`]
         .filter(Boolean)
         .join('  \n'),
     )

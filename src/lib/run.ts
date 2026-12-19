@@ -24,6 +24,14 @@ export function cleanError(res: Run): string {
   return msg || `miabi exited with code ${res.code}`
 }
 
+// Matches the CLI's own wording and, from older CLIs, the server's raw 403 message.
+const SCOPE_RE = /lacks the "([a-z_]+)" scope|missing required scope:\s*([a-z_]+)/i
+
+export function missingScope(text: string): string | undefined {
+  const m = SCOPE_RE.exec(text)
+  return m ? (m[1] ?? m[2]).toLowerCase() : undefined
+}
+
 // The web build has no process to spawn; reporting no version keeps every live feature off.
 export const NO_CLI: Runner = {
   run: () => Promise.reject(new CliMissingError('miabi')),

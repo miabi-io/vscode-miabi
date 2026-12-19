@@ -6,7 +6,7 @@ workspace, and plan, apply and deploy without leaving the editor.
 Miabi parses manifests **strictly**: an unknown key is an error, not a silently ignored typo. Without an
 editor that knows the schema, you only find out when you apply. This extension catches it as you type.
 
-Full guide: [VS Code extension](https://docs.miabi.io/docs/cicd/vscode) in the Miabi docs.
+Full guide: [VS Code extension](https://docs.miabi.io/cicd/vscode) in the Miabi docs.
 
 ![Writing a manifest from a snippet, deploying a change from the editor, and opening a GitOps project's resource graph](media/screenshots/hero.gif)
 
@@ -35,7 +35,7 @@ Full guide: [VS Code extension](https://docs.miabi.io/docs/cicd/vscode) in the M
       APP_NAME: Miabi Guestbook
 ```
 
-3. To deploy it, install the [`miabi` CLI](https://docs.miabi.io/docs/cicd/cli), run `miabi login`, then
+3. To deploy it, install the [`miabi` CLI](https://docs.miabi.io/cicd/cli), run `miabi login`, then
    use the **Deploy** lens above the resource.
 
 Editing needs neither the CLI nor a sign-in: completion, validation and snippets work offline, in any
@@ -46,7 +46,7 @@ folder and in Restricted Mode.
 ### Completion and validation
 
 Manifests, pipeline files (`kind: Pipeline`) and installer configs get completion, validation and hovers
-with the same text as the [manifest reference](https://docs.miabi.io/docs/cicd/manifest-reference). The
+with the same text as the [manifest reference](https://docs.miabi.io/cicd/manifest-reference). The
 schemas are generated from Miabi's own parser types, so they always match what the server accepts.
 
 ### Names from your workspace
@@ -120,7 +120,9 @@ refused, because its manifest lives in that repository.
   recent runs, cronjobs, configs, secrets, stacks, GitOps projects, pipelines and registry
   repositories. Each group loads
   when you expand it. Resources declared in a local manifest are marked `manifest` and offer
-  **Go to manifest**.
+  **Go to manifest**. Apps, databases, volumes and stacks you pin with **Pin** lead their group and are
+  gathered in a **Pinned** group at the top. Pins are yours, per workspace, and the same as in the web
+  console and `miabi pin`.
 - **Contexts**: every server the CLI knows. Click one to switch.
 - **Manifests**: every manifest and pipeline file in the folder, with plan, apply and delete.
 
@@ -131,8 +133,8 @@ Resources also offer **Open in console**, **Copy name**, database logs, **Copy c
 
 ### Status bar
 
-The status bar shows the Miabi mark with `workspace / pinned app`. Hover it for the server, user and
-connection state, with links to switch workspace or context, pin an app and open the console. It turns
+The status bar shows the Miabi mark with `workspace / default app`. Hover it for the server, user and
+connection state, with links to switch workspace or context, set the default app and open the console. It turns
 amber when you are signed out or the server is unreachable, and red for contexts matching
 `miabi.highlightContexts` (for example `prod*`), so you always notice when you are about to change
 production. It follows changes made with the CLI in a terminal.
@@ -149,6 +151,8 @@ as `miabiapplication`.
   contexts.
 - Apply asks first (`miabi.confirmApply`) and delete always asks. Once started, neither can be cancelled,
   because the server keeps converging. Cancelling a deploy only stops waiting for it.
+- When the server refuses an action because your token or API key lacks a scope, the error names the
+  scope and offers to sign in again or open API keys in the console.
 - Environment variables and secrets are listed by name only. Revealing a secret, database credentials or
   a sensitive config asks first, is audited by Miabi, and copies the value to the clipboard, which is
   cleared after a minute.
@@ -158,9 +162,10 @@ as `miabiapplication`.
 
 ## Requirements
 
-- The [`miabi` CLI](https://docs.miabi.io/docs/cicd/cli), for anything that talks to a server. Listing
+- The [`miabi` CLI](https://docs.miabi.io/cicd/cli), for anything that talks to a server. Listing
   routes, domains, jobs and cronjobs needs a CLI with `routes ls`, `domains ls`, `jobs ls` and
-  `cronjobs ls`. With an older one, those groups show an update hint.
+  `cronjobs ls`. With an older one, those groups show an update hint. Pins need a CLI with `miabi pin`;
+  without it the view has no Pinned group and no Pin action.
 - The [YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml), installed
   automatically. It does the schema work.
 
@@ -213,7 +218,8 @@ that declares another one, such as a Kubernetes manifest, is never treated as Mi
 | Miabi: Save to workspace | writes an opened live manifest to a file |
 | Miabi: Switch workspace | `miabi workspace switch <name>` |
 | Miabi: Switch context | `miabi context use <name>` |
-| Miabi: Pin an app | `miabi use <app>` (or `--clear`) |
+| Miabi: Set the default app | `miabi use <app>` (or `--clear`) |
+| Pin / Unpin (Workspace view) | `miabi pin <kind> <name>` / `miabi unpin <kind> <name>` |
 | Miabi: Sign in | `miabi login` in a terminal |
 | Miabi: Open console | the web console, in the current workspace |
 | Miabi: Show current context | `miabi whoami` |

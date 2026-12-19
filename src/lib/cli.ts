@@ -105,7 +105,7 @@ export async function requireCli(cli: Cli): Promise<boolean> {
     setPath,
   )
   if (choice === install) {
-    void vscode.env.openExternal(vscode.Uri.parse('https://docs.miabi.io/docs/cicd/cli#install'))
+    void vscode.env.openExternal(vscode.Uri.parse('https://docs.miabi.io/cicd/cli#install'))
   } else if (choice === setPath) {
     void vscode.commands.executeCommand('workbench.action.openSettings', 'miabi.cliPath')
   }

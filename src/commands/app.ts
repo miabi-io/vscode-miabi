@@ -5,6 +5,7 @@ import * as path from 'path'
 import * as vscode from 'vscode'
 import { Hub } from '../hub'
 import { Cli, cleanError, requireCli } from '../lib/cli'
+import { showCliError, showScopeError } from '../lib/errors'
 import { appsIn, isManifest } from '../lib/manifest'
 import { Plan, renderPlan } from '../lib/plan'
 import { channel, currentManifest, startOutput } from './apply'
@@ -94,7 +95,9 @@ export async function deploy(hub: Hub, preset?: string, uri?: vscode.Uri): Promi
       }
       if (res.code !== 0) {
         out.append(res.stderr || res.stdout)
-        void vscode.window.showErrorMessage(`Miabi: ${path.basename(file)} could not be planned — see the Miabi output.`)
+        if (!showScopeError(hub.state, res.stderr || res.stdout)) {
+          void vscode.window.showErrorMessage(`Miabi: ${path.basename(file)} could not be planned — see the Miabi output.`)
+        }
         return undefined
       }
       try {
@@ -130,13 +133,22 @@ export async function deploy(hub: Hub, preset?: string, uri?: vscode.Uri): Promi
   }
   out.appendLine(`\n$ miabi apply -f ${path.basename(file)}`)
   // Not cancellable: killing the CLI would not stop the server from converging.
+  let text = ''
   const code = await vscode.window.withProgress(
     { location: vscode.ProgressLocation.Notification, title: `Miabi: applying ${app}…` },
-    () => cli.stream(['apply', '-f', file], (c) => out.append(c), { cwd: path.dirname(file) }),
+    () =>
+      cli.stream(
+        ['apply', '-f', file],
+        (c) => {
+          text += c
+          out.append(c)
+        },
+        { cwd: path.dirname(file) },
+      ),
   )
   hub.live.invalidate()
   if (code !== 0) {
-    return failed(hub, app, out)
+    return failed(hub, app, out, text)
   }
   hub.plans.clear(doc.uri)
   return succeeded(hub, app, change.action === 'create' ? 'created' : 'updated')
@@ -155,10 +167,18 @@ async function redeploy(hub: Hub, app: string): Promise<void> {
   const out = channel()
   out.show(true)
   out.appendLine(`$ miabi apps deploy ${app} --wait`)
+  let text = ''
   const code = await vscode.window.withProgress(
     { location: vscode.ProgressLocation.Notification, title: `Miabi: deploying ${app}…`, cancellable: true },
     async (_p, token) => {
-      const code = await hub.cli.stream(['apps', 'deploy', app, '--wait'], (c) => out.append(c), { token })
+      const code = await hub.cli.stream(
+        ['apps', 'deploy', app, '--wait'],
+        (c) => {
+          text += c
+          out.append(c)
+        },
+        { token },
+      )
       if (token.isCancellationRequested) {
         out.appendLine(`\nstopped waiting; the deployment of ${app} continues on the server`)
         return undefined
@@ -170,10 +190,13 @@ async function redeploy(hub: Hub, app: string): Promise<void> {
   if (code === undefined) {
     return
   }
-  return code === 0 ? succeeded(hub, app, 'deployed') : failed(hub, app, out)
+  return code === 0 ? succeeded(hub, app, 'deployed') : failed(hub, app, out, text)
 }
 
-async function failed(hub: Hub, app: string, out: vscode.OutputChannel): Promise<void> {
+async function failed(hub: Hub, app: string, out: vscode.OutputChannel, text: string): Promise<void> {
+  if (showScopeError(hub.state, text)) {
+    return
+  }
   const show = 'Show output'
   const choice = await vscode.window.showErrorMessage(`Miabi: deploying ${app} failed.`, show, 'Logs')
   if (choice === show) {
@@ -218,7 +241,7 @@ export async function rollback(hub: Hub, preset?: string): Promise<void> {
   if (res.code === 0) {
     void vscode.window.showInformationMessage(`Miabi: ${app} rolled back.`)
   } else {
-    void vscode.window.showErrorMessage(`Miabi: ${cleanError(res)}`)
+    showCliError(hub.state, cleanError(res))
   }
 }
 
