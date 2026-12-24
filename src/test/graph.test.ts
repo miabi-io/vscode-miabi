@@ -192,3 +192,36 @@ test('console paths match the console routes', () => {
   assert.strictEqual(consolePath('SealedSecret'), 'secrets')
   assert.strictEqual(consolePath('Middleware'), undefined)
 })
+
+test('certificates link to their domain, key and what serves them', () => {
+  const text = `kind: Domain
+metadata: {name: example.com}
+spec: { tls: { certificate: wild } }
+---
+kind: Certificate
+metadata: {name: wild}
+spec: { acme: { domain: example.com, wildcard: true } }
+---
+kind: SealedSecret
+metadata: {name: partner-key}
+---
+kind: Certificate
+metadata: {name: partner}
+spec: { import: { keySecretRef: partner-key } }
+---
+kind: Route
+metadata: {name: web}
+spec:
+  hosts: [www.example.com]
+  tls: { certificate: partner }
+`
+  assert.deepStrictEqual(edges(text), [
+    'Certificate/partner -secret-> SealedSecret/partner-key',
+    'Certificate/wild -issued-for-> Domain/example.com',
+    'Domain/example.com -certificate-> Certificate/wild',
+    'Route/web -certificate-> Certificate/partner',
+    'Route/web -domain-> Domain/example.com',
+  ])
+  const { positions } = layout(localGraph([{ file: 'a.yaml', text }]))
+  assert.ok(positions['Domain/example.com'].x < positions['Certificate/wild'].x)
+})

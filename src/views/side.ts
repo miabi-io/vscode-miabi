@@ -106,6 +106,7 @@ const KIND_ICONS: Record<string, string> = {
   Volume: 'server',
   Route: 'globe',
   Domain: 'symbol-namespace',
+  Certificate: 'verified',
   Middleware: 'filter',
   Config: 'file-code',
   Secret: 'key',

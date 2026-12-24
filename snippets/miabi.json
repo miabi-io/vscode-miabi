@@ -152,6 +152,60 @@
     ],
     "description": "A miabi.io/v1 Domain resource"
   },
+  "Miabi Domain with a certificate": {
+    "prefix": [
+      "miabidomain-certificate"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Domain",
+      "metadata:",
+      "  name: ${1:example.com}",
+      "spec:",
+      "  tls:",
+      "    certificate: ${2:example-wildcard}",
+      "$0"
+    ],
+    "description": "A Domain whose routes serve a Certificate"
+  },
+  "Miabi Certificate": {
+    "prefix": [
+      "miabicertificate",
+      "miabi-certificate"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Certificate",
+      "metadata:",
+      "  name: ${1:example-wildcard}",
+      "spec:",
+      "  acme:",
+      "    domain: ${2:example.com}",
+      "    wildcard: ${3|true,false|}",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 Certificate issued and renewed by Miabi over DNS-01"
+  },
+  "Miabi Certificate import": {
+    "prefix": [
+      "miabicertificate-import"
+    ],
+    "body": [
+      "apiVersion: miabi.io/v1",
+      "kind: Certificate",
+      "metadata:",
+      "  name: ${1:partner}",
+      "spec:",
+      "  import:",
+      "    keySecretRef: ${2:partner-key}",
+      "    certificate: |",
+      "      -----BEGIN CERTIFICATE-----",
+      "      ${3:paste the chain, leaf first}",
+      "      -----END CERTIFICATE-----",
+      "$0"
+    ],
+    "description": "A miabi.io/v1 Certificate you bring; its private key stays in a Secret or SealedSecret"
+  },
   "Miabi Registry": {
     "prefix": [
       "miabiregistry",

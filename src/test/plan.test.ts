@@ -34,6 +34,13 @@ test('renders every change with its fields and a count', () => {
   assert.strictEqual(renderPlan({ changes: [plan.changes[2]] }), 'No changes — the workspace already matches the manifest.\n')
 })
 
+test('warnings follow the plan, even when nothing changes', () => {
+  const text = renderPlan({ changes: [], warnings: ['route "web": certificate "c" does not cover a.example.com'] })
+  assert.match(text, /^No changes[^\n]*\n\n! route "web": certificate "c" does not cover a\.example\.com\n$/)
+  assert.strictEqual(planSummary({ changes: [], warnings: ['a'] }), 'no changes, 1 warning')
+  assert.strictEqual(planSummary({ ...plan, warnings: ['a', 'b'] }), '1 to create, 2 to update, 2 warnings')
+})
+
 test('lens titles stay short', () => {
   assert.strictEqual(lensTitle(plan.changes[0]), '$(diff-modified) plan: size: 1Gi → 2Gi')
   assert.strictEqual(lensTitle(plan.changes[1]), '$(diff-added) plan: create')

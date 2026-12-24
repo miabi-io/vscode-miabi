@@ -69,6 +69,10 @@ const EDGE_TYPES: Record<string, string> = {
   'Route>Application': 'route',
   'Route>Middleware': 'middleware',
   'Route>Domain': 'domain',
+  'Route>Certificate': 'certificate',
+  'Domain>Certificate': 'certificate',
+  'Certificate>Domain': 'issued-for',
+  'Certificate>Secret': 'secret',
   'CronJob>Application': 'schedule',
   'CronJob>Registry': 'registry',
   'Job>Application': 'run',
@@ -279,7 +283,7 @@ export function topologyGraph(topo: Topology): Graph {
 // Mirrors the console's resourceRoute, so "Open in Miabi" lands on the same page as the GitOps view.
 export function consolePath(kind: string, liveId?: number): string | undefined {
   const detail: Record<string, string> = { Application: 'apps', Database: 'databases', Volume: 'volumes', Stack: 'stacks', Route: 'routes' }
-  const list: Record<string, string> = { Domain: 'domains', Secret: 'secrets', SealedSecret: 'secrets', CronJob: 'jobs', Job: 'jobs', Config: 'configs' }
+  const list: Record<string, string> = { Domain: 'domains', Certificate: 'certificates', Secret: 'secrets', SealedSecret: 'secrets', CronJob: 'jobs', Job: 'jobs', Config: 'configs' }
   if (detail[kind]) {
     return liveId ? `${detail[kind]}/${liveId}` : undefined
   }
@@ -303,7 +307,7 @@ const ROW_GAP = { LR: 26, TB: 30 }
 
 const KIND_ORDER = [
   'GitSource', 'Route', 'CronJob', 'Job', 'Application', 'Stack', 'Database', 'DatabaseInstance', 'Volume', 'Config', 'Secret',
-  'SealedSecret', 'Registry', 'GitRepository', 'Middleware', 'Domain',
+  'SealedSecret', 'Registry', 'GitRepository', 'Middleware', 'Domain', 'Certificate',
 ]
 
 export interface Position {

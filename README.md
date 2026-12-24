@@ -51,10 +51,11 @@ schemas are generated from Miabi's own parser types, so they always match what t
 
 ### Names from your workspace
 
-After `app:`, `volume:`, `config:`, `secretRef:`, `registry:`, `repository:` or `${{ secrets.`, completion
-offers the names declared in this folder's manifests and the ones that exist in the current workspace.
-A reference to an app, secret, volume or config that exists in neither is underlined before you apply.
-**Go to definition** jumps from a reference to the manifest that declares it.
+After `app:`, `volume:`, `config:`, `secretRef:`, `keySecretRef:`, `registry:`, `repository:`,
+`tls.certificate:`, a Certificate's `acme.domain:` or `${{ secrets.`, completion offers the names
+declared in this folder's manifests and the ones that exist in the current workspace. A reference to an
+app, secret, volume, config, certificate or domain that exists in neither is underlined before you
+apply. **Go to definition** jumps from a reference to the manifest that declares it.
 
 ![Completion offering live app names, and a warning on a secret that does not exist](media/screenshots/references.png)
 
@@ -116,8 +117,8 @@ refused, because its manifest lives in that repository.
 ### The Miabi sidebar
 
 - **Workspace**: applications (deployments, releases, environment variable names, routes), databases
-  (the logical databases on each instance), volumes and their backups, routes, domains, jobs and their
-  recent runs, cronjobs, configs, secrets, stacks, GitOps projects, pipelines and registry
+  (the logical databases on each instance), volumes and their backups, routes, domains, certificates (status and
+  expiry), jobs and their recent runs, cronjobs, configs, secrets, stacks, GitOps projects, pipelines and registry
   repositories. Each group loads
   when you expand it. Resources declared in a local manifest are marked `manifest` and offer
   **Go to manifest**. Apps, databases, volumes and stacks you pin with **Pin** lead their group and are
@@ -142,8 +143,8 @@ production. It follows changes made with the CLI in a terminal.
 ### Snippets
 
 One snippet per kind, listed by name: **Miabi Application**, **Miabi Route**, **Miabi Secret** and so
-on, plus **Miabi mount a config** and **Miabi mount a volume**. Type part of the name, or a prefix such
-as `miabiapplication`.
+on, plus **Miabi Certificate import**, **Miabi Domain with a certificate**, **Miabi mount a config** and
+**Miabi mount a volume**. Type part of the name, or a prefix such as `miabiapplication`.
 
 ## Safety
 
@@ -164,7 +165,7 @@ as `miabiapplication`.
 
 - The [`miabi` CLI](https://docs.miabi.io/cicd/cli), for anything that talks to a server. Listing
   routes, domains, jobs and cronjobs needs a CLI with `routes ls`, `domains ls`, `jobs ls` and
-  `cronjobs ls`. With an older one, those groups show an update hint. Pins need a CLI with `miabi pin`;
+  `cronjobs ls`, and certificates needs 0.28.1 or later. With an older one, those groups show an update hint. Pins need a CLI with `miabi pin`;
   without it the view has no Pinned group and no Pin action.
 - The [YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml), installed
   automatically. It does the schema work.

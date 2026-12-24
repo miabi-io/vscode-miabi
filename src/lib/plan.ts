@@ -19,6 +19,7 @@ export interface PlanChange {
 
 export interface Plan {
   changes: PlanChange[]
+  warnings?: string[]
 }
 
 const SYMBOL: Record<string, string> = { create: '+', update: '~', delete: '-' }
@@ -48,6 +49,11 @@ export function lensTitle(c: PlanChange, shown = 3): string {
 }
 
 export function renderPlan(plan: Plan): string {
+  const warnings = (plan.warnings ?? []).map((w) => `! ${w}\n`).join('')
+  return renderChanges(plan) + (warnings && `\n${warnings}`)
+}
+
+function renderChanges(plan: Plan): string {
   const changes = plan.changes.filter((c) => c.action !== 'noop')
   if (changes.length === 0) {
     return 'No changes — the workspace already matches the manifest.\n'
@@ -66,14 +72,15 @@ export function renderPlan(plan: Plan): string {
 
 export function planSummary(plan: Plan): string {
   const changes = plan.changes.filter((c) => c.action !== 'noop')
-  if (changes.length === 0) {
-    return 'no changes'
-  }
-  return (['create', 'update', 'delete'] as const)
+  const parts = (['create', 'update', 'delete'] as const)
     .map((a) => [a, changes.filter((c) => c.action === a).length] as const)
     .filter(([, n]) => n > 0)
     .map(([a, n]) => `${n} to ${a}`)
-    .join(', ')
+  const warnings = plan.warnings?.length ?? 0
+  return [
+    ...(parts.length ? parts : ['no changes']),
+    ...(warnings ? [`${warnings} warning${warnings === 1 ? '' : 's'}`] : []),
+  ].join(', ')
 }
 
 // Kept per document version, so editing the file drops a plan that no longer describes it.
