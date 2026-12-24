@@ -23,6 +23,7 @@
     Volume: 'var(--vscode-charts-green)',
     Route: 'var(--vscode-charts-orange)',
     Domain: 'var(--vscode-charts-orange)',
+    Certificate: 'var(--vscode-charts-green)',
     Middleware: 'var(--vscode-charts-orange)',
     Secret: 'var(--vscode-charts-yellow)',
     SealedSecret: 'var(--vscode-charts-yellow)',

@@ -4,6 +4,7 @@
 import * as vscode from 'vscode'
 import { ManifestIndex } from '../lib/index'
 import { LiveIndex, LiveResult, MiabiState } from '../lib/live'
+import { certificateExpiry } from '../lib/certificate'
 import { missingScope } from '../lib/run'
 
 type Item = any
@@ -94,7 +95,7 @@ function statusIcon(status: string | undefined): vscode.ThemeIcon {
   if (/fail|error|crash|unhealthy|exited|dead|no_container|restarting/.test(s)) {
     return new vscode.ThemeIcon('error', new vscode.ThemeColor('testing.iconFailed'))
   }
-  if (/pending|deploying|building|starting|queued|running_|progress|syncing/.test(s)) {
+  if (/pending|deploying|building|starting|queued|issuing|running_|progress|syncing/.test(s)) {
     return new vscode.ThemeIcon('sync~spin')
   }
   if (/stopped|paused|disabled|cancel|suspend/.test(s)) {
@@ -248,7 +249,7 @@ const GROUPS: Group[] = [
         d,
         d.name,
         {
-          description: [d.banned ? 'banned' : d.verified ? 'verified' : 'unverified', d.tls_mode, d.wildcard ? 'wildcard' : '']
+          description: [d.banned ? 'banned' : d.verified ? 'verified' : 'unverified', d.certificate_name ? `certificate ${d.certificate_name}` : d.tls_mode, d.wildcard ? 'subdomains reserved' : '']
             .filter(Boolean)
             .join(' · '),
           iconPath: d.banned ? statusIcon('failed') : d.verified ? statusIcon('verified') : new vscode.ThemeIcon('warning'),
@@ -260,6 +261,30 @@ const GROUPS: Group[] = [
         },
         ctx,
       ),
+  },
+  {
+    kind: 'certificate',
+    label: 'Certificates',
+    icon: 'verified',
+    args: ['certificates', 'ls'],
+    manifestKind: 'Certificate',
+    build: (c, ctx) => {
+      const names: string[] = c.dns_names?.length ? c.dns_names : (c.requested_names ?? [])
+      const expiry = certificateExpiry(c.not_after)
+      return resource(
+        'certificate',
+        c,
+        c.name,
+        {
+          description: [c.source, c.status === 'active' ? '' : c.status, expiry.text].filter(Boolean).join(' · '),
+          iconPath: c.status === 'active' && expiry.soon ? new vscode.ThemeIcon('warning', new vscode.ThemeColor('list.warningForeground')) : statusIcon(c.status),
+          tooltip: [names.join(', '), c.issuer && `Issued by ${c.issuer}`, c.last_error, c.source === 'acme' && !c.auto_renew ? 'Does not renew by itself' : '']
+            .filter(Boolean)
+            .join('\n'),
+        },
+        ctx,
+      )
+    },
   },
   {
     kind: 'job',

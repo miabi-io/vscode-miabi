@@ -2,7 +2,7 @@
   "name": "miabi",
   "displayName": "Miabi",
   "description": "Write and validate Miabi manifests and pipelines, browse your workspace and deploy from VS Code.",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "publisher": "miabi-io",
   "license": "Apache-2.0",
   "engines": {
@@ -403,12 +403,12 @@
         },
         {
           "command": "miabi.openInConsole",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app|db|volume|route|domain|job|cronjob|config|secret|stack|pipeline|repo|gitops)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app|db|volume|route|domain|certificate|job|cronjob|config|secret|stack|pipeline|repo|gitops)(\\.declared)?(\\.pinned|\\.pinnable)?$/",
           "group": "2_open@1"
         },
         {
           "command": "miabi.goToManifest",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app|db|volume|route|domain|job|cronjob|config|secret|stack|pipeline|repo|gitops)\\.declared$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app|db|volume|route|domain|certificate|job|cronjob|config|secret|stack|pipeline|repo|gitops)\\.declared(\\.pinned|\\.pinnable)?$/",
           "group": "2_open@2"
         },
         {
@@ -423,12 +423,12 @@
         },
         {
           "command": "miabi.compareWithLive",
-          "when": "view == miabi.workspace && viewItem == miabi.app.declared",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.app\\.declared(\\.pinned|\\.pinnable)?$/",
           "group": "2_open@4"
         },
         {
           "command": "miabi.copyName",
-          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app|db|volume|route|domain|job|cronjob|config|secret|stack|pipeline|repo)(\\.declared)?$|^miabi\\.logicalDb$/",
+          "when": "view == miabi.workspace && viewItem =~ /^miabi\\.(app|db|volume|route|domain|certificate|job|cronjob|config|secret|stack|pipeline|repo)(\\.declared)?(\\.pinned|\\.pinnable)?$|^miabi\\.logicalDb$/",
           "group": "3_copy@1"
         },
         {
@@ -649,7 +649,7 @@
         "miabi.checkReferences": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Warn when a manifest or pipeline names an app, secret, volume or config that neither exists in the current workspace nor is declared in this folder."
+          "markdownDescription": "Warn when a manifest or pipeline names an app, secret, volume, config, certificate or domain that neither exists in the current workspace nor is declared in this folder."
         },
         "miabi.liveLens": {
           "type": "boolean",

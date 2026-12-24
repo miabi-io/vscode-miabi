@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.7
+
+Matches Miabi 1.10.38.
+
+- `kind: Certificate`, and `tls.certificate` on a Domain: completion, validation, hovers and snippets
+  for issued and imported certificates.
+- Certificate and domain names are completed and checked, with go to definition, after
+  `tls.certificate` on a Route or Domain, and `acme.domain` and `import.keySecretRef` on a Certificate.
+- A Certificates group in the Workspace view, with status, expiry and the last error. Domains show the
+  certificate they serve. Listing certificates needs the `miabi` CLI 0.28.1 or later.
+- The resource graph links routes and domains to their certificate, and a certificate to its domain and
+  key secret.
+- **Preview plan** shows the plan's warnings, such as a certificate that does not cover a route's host.
+- A Domain's `wildcard` now reads as reserving subdomains, which is what it does.
+- **Copy name**, **Go to manifest** and **Compare with live** are back on apps, databases, volumes and
+  stacks. They went missing in 0.1.6.
+
 ## 0.1.6
 
 - Pin and unpin apps, databases, volumes and stacks from the Workspace view. Pinned resources lead

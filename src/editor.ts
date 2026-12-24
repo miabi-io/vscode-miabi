@@ -5,10 +5,10 @@ import * as vscode from 'vscode'
 import { fieldLine, lensTitle, PlanStore } from './lib/plan'
 import { ManifestIndex } from './lib/index'
 import { LIVE_SCHEME, LiveIndex, MiabiState, liveKindOf } from './lib/live'
-import { appsIn, flavourOf, referenceAt, referenceBeingTyped, referencesIn, resources } from './lib/manifest'
+import { appsIn, flavourOf, kindsByLine, referenceAt, referenceBeingTyped, referencesIn, resources } from './lib/manifest'
 
 // Only kinds the CLI can list are checked: a missing Middleware or Registry cannot be told apart from an unlisted one.
-const CHECKED = new Set(['Application', 'Secret', 'Volume', 'Config'])
+const CHECKED = new Set(['Application', 'Secret', 'Volume', 'Config', 'Certificate', 'Domain'])
 
 export const TREE_KIND: Record<string, string> = {
   Application: 'app',
@@ -16,6 +16,7 @@ export const TREE_KIND: Record<string, string> = {
   Volume: 'volume',
   Route: 'route',
   Domain: 'domain',
+  Certificate: 'certificate',
   Job: 'job',
   CronJob: 'cronjob',
   Config: 'config',
@@ -63,7 +64,10 @@ export class Completion implements vscode.CompletionItemProvider {
     if (!miabiDoc(doc)) {
       return []
     }
-    const typing = referenceBeingTyped(doc.lineAt(pos.line).text.slice(0, pos.character))
+    const typing = referenceBeingTyped(
+      doc.lineAt(pos.line).text.slice(0, pos.character),
+      kindsByLine(doc.getText().split(/\r?\n/))[pos.line],
+    )
     if (!typing) {
       return []
     }

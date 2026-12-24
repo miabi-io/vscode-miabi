@@ -102,6 +102,7 @@ export const LISTS: Record<string, string[]> = {
   Volume: ['volumes', 'ls'],
   Route: ['routes', 'ls'],
   Domain: ['domains', 'ls'],
+  Certificate: ['certificates', 'ls'],
   Job: ['jobs', 'ls'],
   CronJob: ['cronjobs', 'ls'],
   Config: ['configs', 'ls'],

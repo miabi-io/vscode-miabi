@@ -126,12 +126,29 @@ export const REFERENCE_KEYS: Record<string, string> = {
   volume: 'Volume',
   config: 'Config',
   secretRef: 'Secret',
+  keySecretRef: 'Secret',
   registry: 'Registry',
   repository: 'GitRepository',
 }
 
+// Too common in embedded config files, or a PEM in a Certificate's import, to be references in every kind.
+const SCOPED_KEYS: Record<string, { target: string; kinds: string[] }> = {
+  certificate: { target: 'Certificate', kinds: ['Route', 'Domain'] },
+  domain: { target: 'Domain', kinds: ['Certificate'] },
+}
+
+function targetOf(key: string, kind: string | undefined): string | undefined {
+  const scoped = SCOPED_KEYS[key]
+  if (scoped) {
+    return kind && scoped.kinds.includes(kind) ? scoped.target : undefined
+  }
+  return REFERENCE_KEYS[key]
+}
+
+const ANY_REFERENCE_KEY = [...Object.keys(REFERENCE_KEYS), ...Object.keys(SCOPED_KEYS)].join('|')
+
 const KEYED_REF = new RegExp(
-  String.raw`(^|[\s{,])(${Object.keys(REFERENCE_KEYS).join('|')}):\s*["']?([A-Za-z0-9][A-Za-z0-9._-]*)`,
+  String.raw`(^|[\s{,])(${ANY_REFERENCE_KEY}):\s*["']?([A-Za-z0-9][A-Za-z0-9._-]*)`,
   'g',
 )
 const SECRET_REF = /\$\{\{\s*secrets\.([A-Za-z0-9_][A-Za-z0-9._-]*)\s*\}\}/g
@@ -139,9 +156,33 @@ const MIDDLEWARES_FLOW = /^\s*middlewares:\s*\[([^\]]*)\]/
 const MIDDLEWARES_BLOCK = /^(\s*)middlewares:\s*(#.*)?$/
 const LIST_ITEM = /^(\s*)-\s*["']?([A-Za-z0-9][A-Za-z0-9._-]*)["']?\s*(#.*)?$/
 
+const ANY_KIND = /^\s*(?:-\s+)?kind:\s*["']?([A-Za-z]+)["']?\s*(#.*)?$/
+
+// The kind each line belongs to: the closest one above, which finds resources inlined in a Project, else the document's first.
+export function kindsByLine(lines: string[]): (string | undefined)[] {
+  const out: (string | undefined)[] = []
+  let kind: string | undefined
+  let start = 0
+  for (let i = 0; i < lines.length; i++) {
+    if (SEPARATOR.test(lines[i])) {
+      kind = undefined
+      start = i + 1
+    } else {
+      const k = ANY_KIND.exec(lines[i])?.[1]
+      if (k && !kind) {
+        out.fill(k, start)
+      }
+      kind = k ?? kind
+    }
+    out.push(kind)
+  }
+  return out
+}
+
 export function referencesIn(text: string): Reference[] {
   const out: Reference[] = []
   const lines = text.split(/\r?\n/)
+  const kinds = kindsByLine(lines)
   let middlewareIndent: number | undefined
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
@@ -171,8 +212,14 @@ export function referencesIn(text: string): Reference[] {
       }
     }
     for (const m of code.matchAll(KEYED_REF)) {
+      const target = targetOf(m[2], kinds[i])
+      if (!target) {
+        continue
+      }
       const start = (m.index ?? 0) + m[0].length - m[3].length
-      out.push({ kind: REFERENCE_KEYS[m[2]], name: m[3], line: i, start, end: start + m[3].length })
+      // The server lowercases domain names, so any casing names the same Domain.
+      const name = target === 'Domain' ? m[3].toLowerCase() : m[3]
+      out.push({ kind: target, name, line: i, start, end: start + m[3].length })
     }
     for (const m of code.matchAll(SECRET_REF)) {
       const start = (m.index ?? 0) + m[0].indexOf(m[1], 3)
@@ -187,14 +234,15 @@ export function referenceAt(text: string, line: number, character: number): Refe
 }
 
 // What the user is typing a reference to, so completion can offer names of that kind.
-export function referenceBeingTyped(linePrefix: string): { kind: string; partial: string } | undefined {
+export function referenceBeingTyped(linePrefix: string, kind?: string): { kind: string; partial: string } | undefined {
   const secret = /\$\{\{\s*secrets\.([A-Za-z0-9._-]*)$/.exec(linePrefix)
   if (secret) {
     return { kind: 'Secret', partial: secret[1] }
   }
-  const keyed = new RegExp(String.raw`(?:^|[\s{,]|-\s)(${Object.keys(REFERENCE_KEYS).join('|')}):\s*["']?([A-Za-z0-9._-]*)$`).exec(linePrefix)
-  if (keyed) {
-    return { kind: REFERENCE_KEYS[keyed[1]], partial: keyed[2] }
+  const keyed = new RegExp(String.raw`(?:^|[\s{,]|-\s)(${ANY_REFERENCE_KEY}):\s*["']?([A-Za-z0-9._-]*)$`).exec(linePrefix)
+  const target = keyed && targetOf(keyed[1], kind)
+  if (target) {
+    return { kind: target, partial: keyed[2] }
   }
   return undefined
 }

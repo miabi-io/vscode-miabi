@@ -80,3 +80,63 @@ test('completion knows what is being typed', () => {
   assert.strictEqual(referenceBeingTyped('  image: ngi'), undefined)
   assert.strictEqual(referenceBeingTyped('  appName: x'), undefined)
 })
+
+test('certificate and domain are references only where they name a resource', () => {
+  const text = `kind: Domain
+metadata: {name: example.com}
+spec:
+  tls:
+    certificate: example-wildcard
+---
+kind: Certificate
+metadata: {name: example-wildcard}
+spec:
+  acme:
+    domain: Example.com
+---
+kind: Certificate
+metadata: {name: partner}
+spec:
+  import:
+    keySecretRef: partner-key
+    certificate: MIIB
+---
+kind: Route
+spec:
+  tls: { certificate: partner }
+---
+kind: Config
+spec:
+  data:
+    app.yaml: |
+      domain: example.org
+      certificate: server.crt
+`
+  assert.deepStrictEqual(refs(text), [
+    'Certificate/example-wildcard',
+    'Domain/example.com',
+    'Secret/partner-key',
+    'Certificate/partner',
+  ])
+})
+
+test('a line takes the kind of its own resource, inlined in a Project or declared below it', () => {
+  const project = `kind: Project
+spec:
+  resources:
+    - kind: Certificate
+      spec: { acme: { domain: example.com } }
+    - kind: Config
+      spec: { data: { domain: example.org } }
+`
+  assert.deepStrictEqual(refs(project), ['Domain/example.com'])
+  assert.deepStrictEqual(refs('kind: Config\n---\nspec:\n  tls:\n    certificate: c\nkind: Domain\n'), ['Certificate/c'])
+})
+
+test('completion of certificate and domain depends on the kind', () => {
+  assert.deepStrictEqual(referenceBeingTyped('    certificate: ex', 'Domain'), { kind: 'Certificate', partial: 'ex' })
+  assert.deepStrictEqual(referenceBeingTyped('    domain: ', 'Certificate'), { kind: 'Domain', partial: '' })
+  assert.deepStrictEqual(referenceBeingTyped('    keySecretRef: ', 'Certificate'), { kind: 'Secret', partial: '' })
+  assert.strictEqual(referenceBeingTyped('    certificate: ', 'Certificate'), undefined)
+  assert.strictEqual(referenceBeingTyped('    domain: x', 'Config'), undefined)
+})
